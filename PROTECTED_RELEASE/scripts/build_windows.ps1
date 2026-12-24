@@ -46,13 +46,27 @@ $wv = Join-Path $AppDir 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe'
 Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=2124701' -OutFile $wv
 Assert-Sha256 $wv '3676000d661ef2532b384d985c4e508862f3f7c0426a9e7c66895c28d9f0c8ac'
 
-Write-Host '=== 5/6 Download NSIS 3.10 Windows toolchain ==='
-$nsisZip = Join-Path $ToolsDir 'nsis-3.10.zip'
-$nsisDir = Join-Path $ToolsDir 'nsis'
-Invoke-WebRequest -Uri 'https://sourceforge.net/projects/nsis/files/NSIS%203/3.10/nsis-3.10.zip/download' -OutFile $nsisZip
-Expand-Archive -Path $nsisZip -DestinationPath $nsisDir -Force
-$mk = Join-Path $nsisDir 'nsis-3.10\makensis.exe'
-if (-not (Test-Path $mk)) { throw 'makensis.exe missing from NSIS toolchain' }
+Write-Host '=== 5/6 Locate or install NSIS toolchain ==='
+$mk = $null
+$candidates = @('C:\Program Files (x86)\NSIS\makensis.exe', 'C:\Program Files\NSIS\makensis.exe')
+foreach ($c in $candidates) { if (Test-Path $c) { $mk = $c; break } }
+if (-not $mk) { $cmd = Get-Command makensis -ErrorAction SilentlyContinue; if ($cmd) { $mk = $cmd.Source } }
+if (-not $mk) {
+  Write-Host 'Installing NSIS via Chocolatey...'
+  choco install nsis -y --no-progress
+  foreach ($c in $candidates) { if (Test-Path $c) { $mk = $c; break } }
+}
+if (-not $mk) {
+  Write-Host 'Downloading NSIS 3.10 from GitHub Release...'
+  $nsisZip = Join-Path $ToolsDir 'nsis-3.10.zip'
+  $nsisDir = Join-Path $ToolsDir 'nsis'
+  Invoke-WebRequest -Uri 'https://github.com/kichik/nsis/releases/download/3.10/nsis-3.10.zip' -OutFile $nsisZip
+  Expand-Archive -Path $nsisZip -DestinationPath $nsisDir -Force
+  $found = Get-ChildItem -Path $nsisDir -Filter 'makensis.exe' -Recurse | Select-Object -First 1
+  if ($found) { $mk = $found.FullName }
+}
+if (-not $mk -or -not (Test-Path $mk)) { throw 'makensis.exe not found' }
+Write-Host "Using makensis: $mk"
 
 Write-Host '=== 6/6 Build NSIS offline installer ==='
 & $mk -V2 (Join-Path $Root 'installer\nova_strike_installer.nsi')

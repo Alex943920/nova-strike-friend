@@ -68,13 +68,28 @@ jobs:
           Write-Host "WebView2 sha256: $h"
           if ($h -ne $expected) { throw "WebView2 sha256 mismatch! expected $expected got $h" }
 
-      - name: Download NSIS 3.10 Windows toolchain (self-contained, no macOS /tmp dependency)
+      - name: Locate or install NSIS toolchain (preinstalled / Chocolatey / GitHub Release)
         shell: pwsh
         run: |
-          Invoke-WebRequest -Uri 'https://sourceforge.net/projects/nsis/files/NSIS%203/3.10/nsis-3.10.zip/download' -OutFile 'nsis-3.10.zip'
-          Expand-Archive -Path 'nsis-3.10.zip' -DestinationPath 'nsis-toolchain' -Force
-          $mk = 'nsis-toolchain/nsis-3.10/makensis.exe'
-          if (-not (Test-Path $mk)) { throw 'makensis.exe missing from NSIS toolchain' }
+          $mk = $null
+          $candidates = @('C:\Program Files (x86)\NSIS\makensis.exe', 'C:\Program Files\NSIS\makensis.exe')
+          foreach ($c in $candidates) { if (Test-Path $c) { $mk = $c; break } }
+          if (-not $mk) { $cmd = Get-Command makensis -ErrorAction SilentlyContinue; if ($cmd) { $mk = $cmd.Source } }
+          if (-not $mk) {
+            Write-Host 'Installing NSIS via Chocolatey...'
+            choco install nsis -y --no-progress
+            foreach ($c in $candidates) { if (Test-Path $c) { $mk = $c; break } }
+          }
+          if (-not $mk) {
+            Write-Host 'Downloading NSIS 3.10 from GitHub Release...'
+            Invoke-WebRequest -Uri 'https://github.com/kichik/nsis/releases/download/3.10/nsis-3.10.zip' -OutFile 'nsis-3.10.zip'
+            Expand-Archive -Path 'nsis-3.10.zip' -DestinationPath 'nsis-toolchain' -Force
+            $found = Get-ChildItem -Path 'nsis-toolchain' -Filter 'makensis.exe' -Recurse | Select-Object -First 1
+            if ($found) { $mk = $found.FullName }
+          }
+          if (-not $mk -or -not (Test-Path $mk)) { throw 'makensis.exe not found' }
+          Write-Host "Using makensis: $mk"
+          "NSIS_MAKENSIS=$mk" >> $env:GITHUB_ENV
 
       - name: Stage app resources and build NSIS offline installer
         shell: pwsh
@@ -82,7 +97,7 @@ jobs:
           $app = 'PROTECTED_RELEASE/installer/app'
           Copy-Item 'PROTECTED_RELEASE/src-tauri/target/release/nova-strike.exe' "$app/nova-strike.exe" -Force
           Copy-Item 'PROTECTED_RELEASE/src-tauri/icons/icon.ico' "$app/icon.ico" -Force
-          & 'nsis-toolchain/nsis-3.10/makensis.exe' -V2 'PROTECTED_RELEASE/installer/nova_strike_installer.nsi'
+          & $env:NSIS_MAKENSIS -V2 'PROTECTED_RELEASE/installer/nova_strike_installer.nsi'
           if ($LASTEXITCODE -ne 0) { throw 'makensis failed' }
           $setup = 'PROTECTED_RELEASE/installer/NOVA_STRIKE_Windows_Setup.exe'
           if (-not (Test-Path $setup)) { throw 'NSIS installer not produced' }
