@@ -45,6 +45,9 @@ Write-Host '=== 4/6 Download & verify WebView2 x64 offline installer ==='
 $wv = Join-Path $AppDir 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe'
 Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=2124701' -OutFile $wv
 Assert-Sha256 $wv '3676000d661ef2532b384d985c4e508862f3f7c0426a9e7c66895c28d9f0c8ac'
+$bp = Join-Path $AppDir 'MicrosoftEdgeWebView2Setup.exe'
+Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=2124703' -OutFile $bp
+Assert-Sha256 $bp '63e5bf691a7ef836950a28ab98dca63a0572bdadabe15a69588e61cf7f1812a1'
 
 Write-Host '=== 5/6 Locate or install NSIS toolchain ==='
 $mk = $null
@@ -68,27 +71,29 @@ if (-not $mk) {
 if (-not $mk -or -not (Test-Path $mk)) { throw 'makensis.exe not found' }
 Write-Host "Using makensis: $mk"
 
-Write-Host '=== 6/6 Build NSIS offline installer ==='
+Write-Host '=== 6/6 Build BOTH NSIS installers (Offline + Lite) ==='
 $installerDir = Join-Path $Root 'installer'
 $app = Join-Path $installerDir 'app'
-$script = Join-Path $installerDir 'nova_strike_installer.nsi'
+$scriptOffline = Join-Path $installerDir 'nova_strike_installer.nsi'
+$scriptLite = Join-Path $installerDir 'nova_strike_lite_installer.nsi'
 $exeDst = Join-Path $app 'nova-strike.exe'
 $icoDst = Join-Path $app 'icon.ico'
 $wvDst = Join-Path $app 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe'
+$bpDst = Join-Path $app 'MicrosoftEdgeWebView2Setup.exe'
 
-# --- Path diagnostics (before makensis) ---
 Write-Host "=== DIAGNOSTICS ==="
 Write-Host "Current working directory : $(Get-Location)"
-Write-Host "NSIS script absolute path : $script (exists=$(Test-Path -LiteralPath $script))"
+Write-Host "Offline NSIS script path  : $scriptOffline (exists=$(Test-Path -LiteralPath $scriptOffline))"
+Write-Host "Lite NSIS script path     : $scriptLite (exists=$(Test-Path -LiteralPath $scriptLite))"
 Write-Host "App staging absolute dir  : $app (exists=$(Test-Path -LiteralPath $app))"
 Write-Host "installer/app full listing:"
 Get-ChildItem -LiteralPath $app -Force | Select-Object Name, Length, FullName | Format-Table -AutoSize | Out-String | Write-Host
 
-# --- Verify all 3 files with Test-Path + Get-Item + size; EXE SHA256 ---
 $targets = @(
   @{ Path = $exeDst; Label = 'nova-strike.exe' },
   @{ Path = $icoDst; Label = 'icon.ico' },
-  @{ Path = $wvDst;  Label = 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe' }
+  @{ Path = $wvDst;  Label = 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe' },
+  @{ Path = $bpDst;  Label = 'MicrosoftEdgeWebView2Setup.exe' }
 )
 foreach ($t in $targets) {
   if (-not (Test-Path -LiteralPath $t.Path)) { throw "MISSING required file: $($t.Label) at $($t.Path)" }
@@ -96,19 +101,28 @@ foreach ($t in $targets) {
   Write-Host "VERIFIED $($t.Label): size=$($fi.Length) bytes path=$($fi.FullName)"
   if ($fi.Length -le 0) { throw "EMPTY required file: $($t.Label)" }
 }
-$exeHash = (Get-FileHash -LiteralPath $exeDst -Algorithm SHA256).Hash.ToLower()
-Write-Host "VERIFIED nova-strike.exe sha256: $exeHash"
-$wvHash = (Get-FileHash -LiteralPath $wvDst -Algorithm SHA256).Hash.ToLower()
-if ($wvHash -ne '3676000d661ef2532b384d985c4e508862f3f7c0426a9e7c66895c28d9f0c8ac') { throw "WebView2 sha256 changed after staging: $wvHash" }
-Write-Host "=== STAGING OK, invoking makensis ==="
+Write-Host "VERIFIED nova-strike.exe sha256: $((Get-FileHash -LiteralPath $exeDst -Algorithm SHA256).Hash.ToLower())"
+if ((Get-FileHash -LiteralPath $wvDst -Algorithm SHA256).Hash.ToLower() -ne '3676000d661ef2532b384d985c4e508862f3f7c0426a9e7c66895c28d9f0c8ac') { throw 'WebView2 offline installer sha256 changed after staging' }
+if ((Get-FileHash -LiteralPath $bpDst -Algorithm SHA256).Hash.ToLower() -ne '63e5bf691a7ef836950a28ab98dca63a0572bdadabe15a69588e61cf7f1812a1') { throw 'WebView2 Bootstrapper sha256 changed after staging' }
+Write-Host "=== STAGING OK, invoking makensis for BOTH installers ==="
 
-& $mk -V2 $script
-$mkRc = $LASTEXITCODE
-if ($mkRc -ne 0) { throw "makensis failed (exit $mkRc)" }
-$setup = Join-Path $installerDir 'NOVA_STRIKE_Windows_Setup.exe'
-if (-not (Test-Path -LiteralPath $setup)) { throw 'NSIS installer not produced' }
-if ((Get-Item -LiteralPath $setup).Length -lt 100000000) { throw 'installer too small — WebView2 offline runtime likely missing' }
-$dest = Join-Path $ReleaseOut 'NOVA_STRIKE_Windows_Setup.exe'
-Copy-Item -LiteralPath $setup -Destination $dest -Force
-Get-FileHash -LiteralPath $dest -Algorithm SHA256 | Format-List
-Write-Host "DONE: $dest"
+& $mk -V2 $scriptOffline
+if ($LASTEXITCODE -ne 0) { throw "offline makensis failed (exit $LASTEXITCODE)" }
+$offlineSrc = Join-Path $installerDir 'NOVA_STRIKE_Windows_Setup.exe'
+if (-not (Test-Path -LiteralPath $offlineSrc)) { throw 'Offline installer not produced' }
+if ((Get-Item -LiteralPath $offlineSrc).Length -lt 100000000) { throw 'Offline installer too small' }
+$offlineOut = Join-Path $ReleaseOut 'NOVA_STRIKE_Offline_Setup.exe'
+Copy-Item -LiteralPath $offlineSrc -Destination $offlineOut -Force
+Write-Host "OFFLINE INSTALLER size: $((Get-Item $offlineOut).Length) bytes"
+Get-FileHash -LiteralPath $offlineOut -Algorithm SHA256 | Format-List
+
+& $mk -V2 $scriptLite
+if ($LASTEXITCODE -ne 0) { throw "lite makensis failed (exit $LASTEXITCODE)" }
+$liteSrc = Join-Path $installerDir 'NOVA_STRIKE_Lite_Setup.exe'
+if (-not (Test-Path -LiteralPath $liteSrc)) { throw 'Lite installer not produced' }
+if ((Get-Item -LiteralPath $liteSrc).Length -ge 50000000) { throw 'Lite installer too large — offline runtime may have been bundled' }
+$liteOut = Join-Path $ReleaseOut 'NOVA_STRIKE_Lite_Setup.exe'
+Copy-Item -LiteralPath $liteSrc -Destination $liteOut -Force
+Write-Host "LITE INSTALLER size: $((Get-Item $liteOut).Length) bytes"
+Get-FileHash -LiteralPath $liteOut -Algorithm SHA256 | Format-List
+Write-Host "DONE: $offlineOut ; $liteOut"

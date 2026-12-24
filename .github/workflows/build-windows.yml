@@ -68,6 +68,17 @@ jobs:
           Write-Host "WebView2 sha256: $h"
           if ($h -ne $expected) { throw "WebView2 sha256 mismatch! expected $expected got $h" }
 
+      - name: Download WebView2 Evergreen Bootstrapper and verify SHA256 (for Lite installer)
+        shell: pwsh
+        run: |
+          $bp = 'PROTECTED_RELEASE/installer/app/MicrosoftEdgeWebView2Setup.exe'
+          New-Item -ItemType Directory -Force -Path 'PROTECTED_RELEASE/installer/app' | Out-Null
+          Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=2124703' -OutFile $bp
+          $expected = '63e5bf691a7ef836950a28ab98dca63a0572bdadabe15a69588e61cf7f1812a1'
+          $h = (Get-FileHash $bp -Algorithm SHA256).Hash.ToLower()
+          Write-Host "WebView2 Bootstrapper sha256: $h"
+          if ($h -ne $expected) { throw "WebView2 Bootstrapper sha256 mismatch! expected $expected got $h" }
+
       - name: Locate or install NSIS toolchain (preinstalled / Chocolatey / GitHub Release)
         shell: pwsh
         run: |
@@ -91,19 +102,21 @@ jobs:
           Write-Host "Using makensis: $mk"
           "NSIS_MAKENSIS=$mk" >> $env:GITHUB_ENV
 
-      - name: Stage app resources and build NSIS offline installer
+      - name: Stage app resources and build both installers (Offline + Lite)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $rootDir = $env:GITHUB_WORKSPACE
           $installerDir = Join-Path $rootDir 'PROTECTED_RELEASE/installer'
           $app = Join-Path $installerDir 'app'
-          $script = Join-Path $installerDir 'nova_strike_installer.nsi'
+          $scriptOffline = Join-Path $installerDir 'nova_strike_installer.nsi'
+          $scriptLite = Join-Path $installerDir 'nova_strike_lite_installer.nsi'
           $exeSrc = Join-Path $rootDir 'PROTECTED_RELEASE/src-tauri/target/release/nova-strike.exe'
           $icoSrc = Join-Path $rootDir 'PROTECTED_RELEASE/src-tauri/icons/icon.ico'
           $exeDst = Join-Path $app 'nova-strike.exe'
           $icoDst = Join-Path $app 'icon.ico'
           $wvDst = Join-Path $app 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe'
+          $bpDst = Join-Path $app 'MicrosoftEdgeWebView2Setup.exe'
 
           New-Item -ItemType Directory -Force -Path $app | Out-Null
           Copy-Item -LiteralPath $exeSrc -Destination $exeDst -Force
@@ -112,16 +125,18 @@ jobs:
           # --- Path diagnostics (before makensis) ---
           Write-Host "=== DIAGNOSTICS ==="
           Write-Host "Current working directory : $(Get-Location)"
-          Write-Host "NSIS script absolute path : $script (exists=$(Test-Path -LiteralPath $script))"
+          Write-Host "Offline NSIS script path  : $scriptOffline (exists=$(Test-Path -LiteralPath $scriptOffline))"
+          Write-Host "Lite NSIS script path     : $scriptLite (exists=$(Test-Path -LiteralPath $scriptLite))"
           Write-Host "App staging absolute dir  : $app (exists=$(Test-Path -LiteralPath $app))"
           Write-Host "installer/app full listing:"
           Get-ChildItem -LiteralPath $app -Force | Select-Object Name, Length, FullName | Format-Table -AutoSize | Out-String | Write-Host
 
-          # --- Verify all 3 files with Test-Path + Get-Item + size; EXE SHA256 ---
+          # --- Verify all staged files with Test-Path + Get-Item + size; EXE SHA256 ---
           $targets = @(
             @{ Path = $exeDst; Label = 'nova-strike.exe' },
             @{ Path = $icoDst; Label = 'icon.ico' },
-            @{ Path = $wvDst;  Label = 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe' }
+            @{ Path = $wvDst;  Label = 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe' },
+            @{ Path = $bpDst;  Label = 'MicrosoftEdgeWebView2Setup.exe' }
           )
           foreach ($t in $targets) {
             if (-not (Test-Path -LiteralPath $t.Path)) { throw "MISSING required file: $($t.Label) at $($t.Path)" }
@@ -131,26 +146,48 @@ jobs:
           }
           $exeHash = (Get-FileHash -LiteralPath $exeDst -Algorithm SHA256).Hash.ToLower()
           Write-Host "VERIFIED nova-strike.exe sha256: $exeHash"
-          $wvHash = (Get-FileHash -LiteralPath $wvDst -Algorithm SHA256).Hash.ToLower()
-          if ($wvHash -ne '3676000d661ef2532b384d985c4e508862f3f7c0426a9e7c66895c28d9f0c8ac') { throw "WebView2 sha256 changed after staging: $wvHash" }
-          Write-Host "=== STAGING OK, invoking makensis ==="
+          if ((Get-FileHash -LiteralPath $wvDst -Algorithm SHA256).Hash.ToLower() -ne '3676000d661ef2532b384d985c4e508862f3f7c0426a9e7c66895c28d9f0c8ac') { throw 'WebView2 offline installer sha256 changed after staging' }
+          if ((Get-FileHash -LiteralPath $bpDst -Algorithm SHA256).Hash.ToLower() -ne '63e5bf691a7ef836950a28ab98dca63a0572bdadabe15a69588e61cf7f1812a1') { throw 'WebView2 Bootstrapper sha256 changed after staging' }
+          Write-Host "=== STAGING OK, invoking makensis for BOTH installers ==="
 
-          & $env:NSIS_MAKENSIS -V2 $script
-          $mkRc = $LASTEXITCODE
-          if ($mkRc -ne 0) { throw "makensis failed (exit $mkRc)" }
-          $setup = Join-Path $installerDir 'NOVA_STRIKE_Windows_Setup.exe'
-          if (-not (Test-Path -LiteralPath $setup)) { throw 'NSIS installer not produced' }
-          $size = (Get-Item -LiteralPath $setup).Length
-          Write-Host "NSIS installer size: $size bytes"
-          if ($size -lt 100000000) { throw "installer too small ($size) — WebView2 offline runtime likely missing" }
           New-Item -ItemType Directory -Force -Path (Join-Path $rootDir 'RELEASE_OUTPUT') | Out-Null
-          Copy-Item -LiteralPath $setup -Destination (Join-Path $rootDir 'RELEASE_OUTPUT/NOVA_STRIKE_Windows_Setup.exe') -Force
-          Get-FileHash -LiteralPath (Join-Path $rootDir 'RELEASE_OUTPUT/NOVA_STRIKE_Windows_Setup.exe') -Algorithm SHA256 | Format-List
 
-      - name: Upload NOVA_STRIKE_Windows_Setup.exe as GitHub Actions Artifact
+          # --- Version A: full offline installer (Run #5 NSIS unchanged) ---
+          & $env:NSIS_MAKENSIS -V2 $scriptOffline
+          if ($LASTEXITCODE -ne 0) { throw "offline makensis failed (exit $LASTEXITCODE)" }
+          $offlineSrc = Join-Path $installerDir 'NOVA_STRIKE_Windows_Setup.exe'
+          if (-not (Test-Path -LiteralPath $offlineSrc)) { throw 'Offline installer not produced' }
+          $offlineSize = (Get-Item -LiteralPath $offlineSrc).Length
+          if ($offlineSize -lt 100000000) { throw "Offline installer too small ($offlineSize) — WebView2 offline runtime likely missing" }
+          $offlineOut = Join-Path $rootDir 'RELEASE_OUTPUT/NOVA_STRIKE_Offline_Setup.exe'
+          Copy-Item -LiteralPath $offlineSrc -Destination $offlineOut -Force
+          Write-Host "OFFLINE INSTALLER size: $offlineSize bytes"
+          Get-FileHash -LiteralPath $offlineOut -Algorithm SHA256 | Format-List
+
+          # --- Version B: lite installer (Bootstrapper online, no 295MB offline runtime) ---
+          & $env:NSIS_MAKENSIS -V2 $scriptLite
+          if ($LASTEXITCODE -ne 0) { throw "lite makensis failed (exit $LASTEXITCODE)" }
+          $liteSrc = Join-Path $installerDir 'NOVA_STRIKE_Lite_Setup.exe'
+          if (-not (Test-Path -LiteralPath $liteSrc)) { throw 'Lite installer not produced' }
+          $liteSize = (Get-Item -LiteralPath $liteSrc).Length
+          if ($liteSize -ge 50000000) { throw "Lite installer too large ($liteSize) — offline runtime may have been bundled" }
+          $liteOut = Join-Path $rootDir 'RELEASE_OUTPUT/NOVA_STRIKE_Lite_Setup.exe'
+          Copy-Item -LiteralPath $liteSrc -Destination $liteOut -Force
+          Write-Host "LITE INSTALLER size: $liteSize bytes"
+          Get-FileHash -LiteralPath $liteOut -Algorithm SHA256 | Format-List
+
+      - name: Upload NOVA_STRIKE_Offline_Setup as GitHub Actions Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NOVA_STRIKE_Windows_Setup
-          path: RELEASE_OUTPUT/NOVA_STRIKE_Windows_Setup.exe
+          name: NOVA_STRIKE_Offline_Setup
+          path: RELEASE_OUTPUT/NOVA_STRIKE_Offline_Setup.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload NOVA_STRIKE_Lite_Setup as GitHub Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVA_STRIKE_Lite_Setup
+          path: RELEASE_OUTPUT/NOVA_STRIKE_Lite_Setup.exe
           if-no-files-found: error
           retention-days: 30
