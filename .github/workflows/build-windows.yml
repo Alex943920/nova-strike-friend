@@ -94,22 +94,58 @@ jobs:
       - name: Stage app resources and build NSIS offline installer
         shell: pwsh
         run: |
-          $app = 'PROTECTED_RELEASE/installer/app'
-          Copy-Item 'PROTECTED_RELEASE/src-tauri/target/release/nova-strike.exe' "$app/nova-strike.exe" -Force
-          Copy-Item 'PROTECTED_RELEASE/src-tauri/icons/icon.ico' "$app/icon.ico" -Force
-          Push-Location 'PROTECTED_RELEASE/installer'
-          & $env:NSIS_MAKENSIS -V2 'nova_strike_installer.nsi'
+          $ErrorActionPreference = 'Stop'
+          $rootDir = $env:GITHUB_WORKSPACE
+          $installerDir = Join-Path $rootDir 'PROTECTED_RELEASE/installer'
+          $app = Join-Path $installerDir 'app'
+          $script = Join-Path $installerDir 'nova_strike_installer.nsi'
+          $exeSrc = Join-Path $rootDir 'PROTECTED_RELEASE/src-tauri/target/release/nova-strike.exe'
+          $icoSrc = Join-Path $rootDir 'PROTECTED_RELEASE/src-tauri/icons/icon.ico'
+          $exeDst = Join-Path $app 'nova-strike.exe'
+          $icoDst = Join-Path $app 'icon.ico'
+          $wvDst = Join-Path $app 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe'
+
+          New-Item -ItemType Directory -Force -Path $app | Out-Null
+          Copy-Item -LiteralPath $exeSrc -Destination $exeDst -Force
+          Copy-Item -LiteralPath $icoSrc -Destination $icoDst -Force
+
+          # --- Path diagnostics (before makensis) ---
+          Write-Host "=== DIAGNOSTICS ==="
+          Write-Host "Current working directory : $(Get-Location)"
+          Write-Host "NSIS script absolute path : $script (exists=$(Test-Path -LiteralPath $script))"
+          Write-Host "App staging absolute dir  : $app (exists=$(Test-Path -LiteralPath $app))"
+          Write-Host "installer/app full listing:"
+          Get-ChildItem -LiteralPath $app -Force | Select-Object Name, Length, FullName | Format-Table -AutoSize | Out-String | Write-Host
+
+          # --- Verify all 3 files with Test-Path + Get-Item + size; EXE SHA256 ---
+          $targets = @(
+            @{ Path = $exeDst; Label = 'nova-strike.exe' },
+            @{ Path = $icoDst; Label = 'icon.ico' },
+            @{ Path = $wvDst;  Label = 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe' }
+          )
+          foreach ($t in $targets) {
+            if (-not (Test-Path -LiteralPath $t.Path)) { throw "MISSING required file: $($t.Label) at $($t.Path)" }
+            $fi = Get-Item -LiteralPath $t.Path
+            Write-Host "VERIFIED $($t.Label): size=$($fi.Length) bytes path=$($fi.FullName)"
+            if ($fi.Length -le 0) { throw "EMPTY required file: $($t.Label)" }
+          }
+          $exeHash = (Get-FileHash -LiteralPath $exeDst -Algorithm SHA256).Hash.ToLower()
+          Write-Host "VERIFIED nova-strike.exe sha256: $exeHash"
+          $wvHash = (Get-FileHash -LiteralPath $wvDst -Algorithm SHA256).Hash.ToLower()
+          if ($wvHash -ne '3676000d661ef2532b384d985c4e508862f3f7c0426a9e7c66895c28d9f0c8ac') { throw "WebView2 sha256 changed after staging: $wvHash" }
+          Write-Host "=== STAGING OK, invoking makensis ==="
+
+          & $env:NSIS_MAKENSIS -V2 $script
           $mkRc = $LASTEXITCODE
-          Pop-Location
-          if ($mkRc -ne 0) { throw 'makensis failed' }
-          $setup = 'PROTECTED_RELEASE/installer/NOVA_STRIKE_Windows_Setup.exe'
-          if (-not (Test-Path $setup)) { throw 'NSIS installer not produced' }
-          $size = (Get-Item $setup).Length
+          if ($mkRc -ne 0) { throw "makensis failed (exit $mkRc)" }
+          $setup = Join-Path $installerDir 'NOVA_STRIKE_Windows_Setup.exe'
+          if (-not (Test-Path -LiteralPath $setup)) { throw 'NSIS installer not produced' }
+          $size = (Get-Item -LiteralPath $setup).Length
           Write-Host "NSIS installer size: $size bytes"
           if ($size -lt 100000000) { throw "installer too small ($size) — WebView2 offline runtime likely missing" }
-          New-Item -ItemType Directory -Force -Path 'RELEASE_OUTPUT' | Out-Null
-          Copy-Item $setup 'RELEASE_OUTPUT/NOVA_STRIKE_Windows_Setup.exe' -Force
-          Get-FileHash 'RELEASE_OUTPUT/NOVA_STRIKE_Windows_Setup.exe' -Algorithm SHA256 | Format-List
+          New-Item -ItemType Directory -Force -Path (Join-Path $rootDir 'RELEASE_OUTPUT') | Out-Null
+          Copy-Item -LiteralPath $setup -Destination (Join-Path $rootDir 'RELEASE_OUTPUT/NOVA_STRIKE_Windows_Setup.exe') -Force
+          Get-FileHash -LiteralPath (Join-Path $rootDir 'RELEASE_OUTPUT/NOVA_STRIKE_Windows_Setup.exe') -Algorithm SHA256 | Format-List
 
       - name: Upload NOVA_STRIKE_Windows_Setup.exe as GitHub Actions Artifact
         uses: actions/upload-artifact@v4

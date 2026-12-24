@@ -69,15 +69,46 @@ if (-not $mk -or -not (Test-Path $mk)) { throw 'makensis.exe not found' }
 Write-Host "Using makensis: $mk"
 
 Write-Host '=== 6/6 Build NSIS offline installer ==='
-Push-Location (Join-Path $Root 'installer')
-& $mk -V2 'nova_strike_installer.nsi'
+$installerDir = Join-Path $Root 'installer'
+$app = Join-Path $installerDir 'app'
+$script = Join-Path $installerDir 'nova_strike_installer.nsi'
+$exeDst = Join-Path $app 'nova-strike.exe'
+$icoDst = Join-Path $app 'icon.ico'
+$wvDst = Join-Path $app 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe'
+
+# --- Path diagnostics (before makensis) ---
+Write-Host "=== DIAGNOSTICS ==="
+Write-Host "Current working directory : $(Get-Location)"
+Write-Host "NSIS script absolute path : $script (exists=$(Test-Path -LiteralPath $script))"
+Write-Host "App staging absolute dir  : $app (exists=$(Test-Path -LiteralPath $app))"
+Write-Host "installer/app full listing:"
+Get-ChildItem -LiteralPath $app -Force | Select-Object Name, Length, FullName | Format-Table -AutoSize | Out-String | Write-Host
+
+# --- Verify all 3 files with Test-Path + Get-Item + size; EXE SHA256 ---
+$targets = @(
+  @{ Path = $exeDst; Label = 'nova-strike.exe' },
+  @{ Path = $icoDst; Label = 'icon.ico' },
+  @{ Path = $wvDst;  Label = 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe' }
+)
+foreach ($t in $targets) {
+  if (-not (Test-Path -LiteralPath $t.Path)) { throw "MISSING required file: $($t.Label) at $($t.Path)" }
+  $fi = Get-Item -LiteralPath $t.Path
+  Write-Host "VERIFIED $($t.Label): size=$($fi.Length) bytes path=$($fi.FullName)"
+  if ($fi.Length -le 0) { throw "EMPTY required file: $($t.Label)" }
+}
+$exeHash = (Get-FileHash -LiteralPath $exeDst -Algorithm SHA256).Hash.ToLower()
+Write-Host "VERIFIED nova-strike.exe sha256: $exeHash"
+$wvHash = (Get-FileHash -LiteralPath $wvDst -Algorithm SHA256).Hash.ToLower()
+if ($wvHash -ne '3676000d661ef2532b384d985c4e508862f3f7c0426a9e7c66895c28d9f0c8ac') { throw "WebView2 sha256 changed after staging: $wvHash" }
+Write-Host "=== STAGING OK, invoking makensis ==="
+
+& $mk -V2 $script
 $mkRc = $LASTEXITCODE
-Pop-Location
-if ($mkRc -ne 0) { throw 'makensis failed' }
-$setup = Join-Path $Root 'installer\NOVA_STRIKE_Windows_Setup.exe'
-if (-not (Test-Path $setup)) { throw 'NSIS installer not produced' }
-if ((Get-Item $setup).Length -lt 100000000) { throw 'installer too small — WebView2 offline runtime likely missing' }
+if ($mkRc -ne 0) { throw "makensis failed (exit $mkRc)" }
+$setup = Join-Path $installerDir 'NOVA_STRIKE_Windows_Setup.exe'
+if (-not (Test-Path -LiteralPath $setup)) { throw 'NSIS installer not produced' }
+if ((Get-Item -LiteralPath $setup).Length -lt 100000000) { throw 'installer too small — WebView2 offline runtime likely missing' }
 $dest = Join-Path $ReleaseOut 'NOVA_STRIKE_Windows_Setup.exe'
-Copy-Item $setup $dest -Force
-Get-FileHash $dest -Algorithm SHA256 | Format-List
+Copy-Item -LiteralPath $setup -Destination $dest -Force
+Get-FileHash -LiteralPath $dest -Algorithm SHA256 | Format-List
 Write-Host "DONE: $dest"
