@@ -69,8 +69,11 @@ if (-not $mk -or -not (Test-Path $mk)) { throw 'makensis.exe not found' }
 Write-Host "Using makensis: $mk"
 
 Write-Host '=== 6/6 Build NSIS offline installer ==='
-& $mk -V2 (Join-Path $Root 'installer\nova_strike_installer.nsi')
-if ($LASTEXITCODE -ne 0) { throw 'makensis failed' }
+Push-Location (Join-Path $Root 'installer')
+& $mk -V2 'nova_strike_installer.nsi'
+$mkRc = $LASTEXITCODE
+Pop-Location
+if ($mkRc -ne 0) { throw 'makensis failed' }
 $setup = Join-Path $Root 'installer\NOVA_STRIKE_Windows_Setup.exe'
 if (-not (Test-Path $setup)) { throw 'NSIS installer not produced' }
 if ((Get-Item $setup).Length -lt 100000000) { throw 'installer too small — WebView2 offline runtime likely missing' }

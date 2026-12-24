@@ -97,8 +97,11 @@ jobs:
           $app = 'PROTECTED_RELEASE/installer/app'
           Copy-Item 'PROTECTED_RELEASE/src-tauri/target/release/nova-strike.exe' "$app/nova-strike.exe" -Force
           Copy-Item 'PROTECTED_RELEASE/src-tauri/icons/icon.ico' "$app/icon.ico" -Force
-          & $env:NSIS_MAKENSIS -V2 'PROTECTED_RELEASE/installer/nova_strike_installer.nsi'
-          if ($LASTEXITCODE -ne 0) { throw 'makensis failed' }
+          Push-Location 'PROTECTED_RELEASE/installer'
+          & $env:NSIS_MAKENSIS -V2 'nova_strike_installer.nsi'
+          $mkRc = $LASTEXITCODE
+          Pop-Location
+          if ($mkRc -ne 0) { throw 'makensis failed' }
           $setup = 'PROTECTED_RELEASE/installer/NOVA_STRIKE_Windows_Setup.exe'
           if (-not (Test-Path $setup)) { throw 'NSIS installer not produced' }
           $size = (Get-Item $setup).Length
