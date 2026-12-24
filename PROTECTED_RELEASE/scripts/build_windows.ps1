@@ -1,0 +1,66 @@
+# NOVA STRIKE FRIEND EDITION — 干净 Windows 10/11 x64 一键构建（需 Rust + Node 22）
+# 用法：在 Windows PowerShell 中执行：
+#   powershell -ExecutionPolicy Bypass -File PROTECTED_RELEASE\scripts\build_windows.ps1
+$ErrorActionPreference = 'Stop'
+$Root = Split-Path -Parent $PSScriptRoot
+$ProjRoot = Split-Path -Parent $Root
+$ReleaseOut = Join-Path $ProjRoot 'RELEASE_OUTPUT'
+$AppDir = Join-Path $Root 'installer\app'
+$ToolsDir = Join-Path $ProjRoot '.build_tools'
+New-Item -ItemType Directory -Force -Path $ReleaseOut, $AppDir, $ToolsDir | Out-Null
+
+function Assert-Sha256([string]$Path, [string]$Expected) {
+  $h = (Get-FileHash $Path -Algorithm SHA256).Hash.ToLower()
+  if ($h -ne $Expected) { throw "SHA256 mismatch for $Path : expected $Expected got $h" }
+  Write-Host "SHA256 OK: $Path -> $h"
+}
+
+Write-Host '=== 0/6 Check tools (Rust + Node) ==='
+foreach ($cmd in @('node', 'npm', 'cargo', 'rustc')) {
+  if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) { throw "Missing tool: $cmd (install Node 22 and Rust stable x86_64-pc-windows-msvc first)" }
+}
+Write-Host ('node ' + (node --version) + ' | ' + (rustc --version))
+
+Write-Host '=== 1/6 Verify protected frontend ==='
+Assert-Sha256 (Join-Path $Root 'dist\index.html') '6ac875ed6e758006b0150bfbd47c1c414a0e72f4afb7f9d52f971784b5387855'
+
+Write-Host '=== 2/6 Install deps and rebuild protected frontend ==='
+Set-Location $Root
+npm ci --no-audit --no-fund
+if ($LASTEXITCODE -ne 0) { npm install --no-audit --no-fund }
+npm run build:frontend
+if ($LASTEXITCODE -ne 0) { throw 'frontend build failed' }
+Assert-Sha256 (Join-Path $Root 'dist\index.html') '6ac875ed6e758006b0150bfbd47c1c414a0e72f4afb7f9d52f971784b5387855'
+
+Write-Host '=== 3/6 Build Tauri Windows x64 self-contained EXE ==='
+npm run tauri -- build --no-bundle --ci
+if ($LASTEXITCODE -ne 0) { throw 'tauri build failed' }
+$exe = Join-Path $Root 'src-tauri\target\release\nova-strike.exe'
+if (-not (Test-Path $exe)) { throw 'nova-strike.exe not produced' }
+if ((Get-Item $exe).Length -lt 1500000) { throw 'nova-strike.exe too small — likely missing embedded game resources' }
+Copy-Item $exe (Join-Path $AppDir 'nova-strike.exe') -Force
+Copy-Item (Join-Path $Root 'src-tauri\icons\icon.ico') (Join-Path $AppDir 'icon.ico') -Force
+
+Write-Host '=== 4/6 Download & verify WebView2 x64 offline installer ==='
+$wv = Join-Path $AppDir 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe'
+Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=2124701' -OutFile $wv
+Assert-Sha256 $wv '3676000d661ef2532b384d985c4e508862f3f7c0426a9e7c66895c28d9f0c8ac'
+
+Write-Host '=== 5/6 Download NSIS 3.10 Windows toolchain ==='
+$nsisZip = Join-Path $ToolsDir 'nsis-3.10.zip'
+$nsisDir = Join-Path $ToolsDir 'nsis'
+Invoke-WebRequest -Uri 'https://sourceforge.net/projects/nsis/files/NSIS%203/3.10/nsis-3.10.zip/download' -OutFile $nsisZip
+Expand-Archive -Path $nsisZip -DestinationPath $nsisDir -Force
+$mk = Join-Path $nsisDir 'nsis-3.10\makensis.exe'
+if (-not (Test-Path $mk)) { throw 'makensis.exe missing from NSIS toolchain' }
+
+Write-Host '=== 6/6 Build NSIS offline installer ==='
+& $mk -V2 (Join-Path $Root 'installer\nova_strike_installer.nsi')
+if ($LASTEXITCODE -ne 0) { throw 'makensis failed' }
+$setup = Join-Path $Root 'installer\NOVA_STRIKE_Windows_Setup.exe'
+if (-not (Test-Path $setup)) { throw 'NSIS installer not produced' }
+if ((Get-Item $setup).Length -lt 100000000) { throw 'installer too small — WebView2 offline runtime likely missing' }
+$dest = Join-Path $ReleaseOut 'NOVA_STRIKE_Windows_Setup.exe'
+Copy-Item $setup $dest -Force
+Get-FileHash $dest -Algorithm SHA256 | Format-List
+Write-Host "DONE: $dest"

@@ -1,0 +1,102 @@
+# GitHub Actions — NOVA STRIKE FRIEND EDITION Windows 10/11 x64 离线安装包构建
+# 放置位置：仓库根目录 .github/workflows/build-windows.yml
+# 触发：Actions 页 → Build NOVA STRIKE Windows Friend Edition → Run workflow
+# 前提：仓库根为 40_FRIEND_EDITION_发行专项/（含 DEVELOPMENT/、PROTECTED_RELEASE/、RELEASE_OUTPUT/、.github/）
+name: Build NOVA STRIKE Windows Friend Edition
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22 (with npm cache)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: PROTECTED_RELEASE/package-lock.json
+
+      - name: Setup Rust stable (x86_64-pc-windows-msvc)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Verify protected frontend integrity (expected sha256)
+        shell: pwsh
+        run: |
+          $p = 'PROTECTED_RELEASE/dist/index.html'
+          $expected = '6ac875ed6e758006b0150bfbd47c1c414a0e72f4afb7f9d52f971784b5387855'
+          $h = (Get-FileHash $p -Algorithm SHA256).Hash.ToLower()
+          Write-Host "frontend sha256: $h"
+          if ($h -ne $expected) { throw "Protected frontend sha256 mismatch! expected $expected got $h" }
+
+      - name: Install frontend build deps and rebuild protected frontend
+        working-directory: PROTECTED_RELEASE
+        shell: pwsh
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:frontend
+          $h = (Get-FileHash dist/index.html -Algorithm SHA256).Hash.ToLower()
+          if ($h -ne '6ac875ed6e758006b0150bfbd47c1c414a0e72f4afb7f9d52f971784b5387855') { throw "rebuild not deterministic: $h" }
+
+      - name: Build Tauri Windows x64 self-contained EXE (no bundle)
+        working-directory: PROTECTED_RELEASE
+        shell: pwsh
+        run: |
+          npm run tauri -- build --no-bundle --ci
+          $exe = 'src-tauri/target/release/nova-strike.exe'
+          if (-not (Test-Path $exe)) { throw 'nova-strike.exe not produced' }
+          $size = (Get-Item $exe).Length
+          Write-Host "nova-strike.exe size: $size bytes"
+          if ($size -lt 1500000) { throw "nova-strike.exe too small ($size) — likely missing embedded game resources" }
+          Get-FileHash $exe -Algorithm SHA256 | Format-List
+
+      - name: Download WebView2 x64 offline installer and verify SHA256
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path 'PROTECTED_RELEASE/installer/app' | Out-Null
+          $wv = 'PROTECTED_RELEASE/installer/app/MicrosoftEdgeWebView2RuntimeInstallerX64.exe'
+          $expected = '3676000d661ef2532b384d985c4e508862f3f7c0426a9e7c66895c28d9f0c8ac'
+          Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=2124701' -OutFile $wv
+          $h = (Get-FileHash $wv -Algorithm SHA256).Hash.ToLower()
+          Write-Host "WebView2 sha256: $h"
+          if ($h -ne $expected) { throw "WebView2 sha256 mismatch! expected $expected got $h" }
+
+      - name: Download NSIS 3.10 Windows toolchain (self-contained, no macOS /tmp dependency)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri 'https://sourceforge.net/projects/nsis/files/NSIS%203/3.10/nsis-3.10.zip/download' -OutFile 'nsis-3.10.zip'
+          Expand-Archive -Path 'nsis-3.10.zip' -DestinationPath 'nsis-toolchain' -Force
+          $mk = 'nsis-toolchain/nsis-3.10/makensis.exe'
+          if (-not (Test-Path $mk)) { throw 'makensis.exe missing from NSIS toolchain' }
+
+      - name: Stage app resources and build NSIS offline installer
+        shell: pwsh
+        run: |
+          $app = 'PROTECTED_RELEASE/installer/app'
+          Copy-Item 'PROTECTED_RELEASE/src-tauri/target/release/nova-strike.exe' "$app/nova-strike.exe" -Force
+          Copy-Item 'PROTECTED_RELEASE/src-tauri/icons/icon.ico' "$app/icon.ico" -Force
+          & 'nsis-toolchain/nsis-3.10/makensis.exe' -V2 'PROTECTED_RELEASE/installer/nova_strike_installer.nsi'
+          if ($LASTEXITCODE -ne 0) { throw 'makensis failed' }
+          $setup = 'PROTECTED_RELEASE/installer/NOVA_STRIKE_Windows_Setup.exe'
+          if (-not (Test-Path $setup)) { throw 'NSIS installer not produced' }
+          $size = (Get-Item $setup).Length
+          Write-Host "NSIS installer size: $size bytes"
+          if ($size -lt 100000000) { throw "installer too small ($size) — WebView2 offline runtime likely missing" }
+          New-Item -ItemType Directory -Force -Path 'RELEASE_OUTPUT' | Out-Null
+          Copy-Item $setup 'RELEASE_OUTPUT/NOVA_STRIKE_Windows_Setup.exe' -Force
+          Get-FileHash 'RELEASE_OUTPUT/NOVA_STRIKE_Windows_Setup.exe' -Algorithm SHA256 | Format-List
+
+      - name: Upload NOVA_STRIKE_Windows_Setup.exe as GitHub Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVA_STRIKE_Windows_Setup
+          path: RELEASE_OUTPUT/NOVA_STRIKE_Windows_Setup.exe
+          if-no-files-found: error
+          retention-days: 30

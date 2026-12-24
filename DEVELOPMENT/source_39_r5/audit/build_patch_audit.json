@@ -1,0 +1,765 @@
+{
+  "version": "NS-INTERNAL-2026.12.24-r5",
+  "base_sha256": "33abeafcd2498e883b00a0e82dae15d8dc2f6efe0a9f8c789b666a40d7418483",
+  "modules": [
+    {
+      "file": "gameplay_core.js",
+      "chars": 8471
+    },
+    {
+      "file": "inst_render.js",
+      "chars": 13308
+    },
+    {
+      "file": "obstacle_opt.js",
+      "chars": 7340
+    },
+    {
+      "file": "env_player_opt.js",
+      "chars": 8401
+    },
+    {
+      "file": "shader_warmup.js",
+      "chars": 5780
+    }
+  ],
+  "patchCount": 73,
+  "patches": [
+    {
+      "label": "title + internal version meta",
+      "kind": "regex",
+      "anchor": "<title>NOVA STRIKE — Version 4.3</title>",
+      "line": 7,
+      "before": "<title>NOVA STRIKE — Version 4.3</title>",
+      "after": "<title>NOVA STRIKE · NEW6 专项治理 r5 · INTERNAL ONLY</title>\n<meta name=\"ns-internal-version\" content=\"NS-INTERNAL-2026.12.24-r5\">",
+      "final_html_line": 6,
+      "base_html_line": 6
+    },
+    {
+      "label": "segHitsObstacle",
+      "kind": "span",
+      "anchor": "function segHitsObstacle(o,ax,az,bx,bz,pad){ ... function hasClearSight(",
+      "line": 15466,
+      "before": "function segHitsObstacle(o,ax,az,bx,bz,pad){\n  pad=pad||0;\n  const dx=bx-ax,dz=bz-az;\n  if(o.userData&&o.userData.kind==='wall'){\n    const ca=Math.cos(o.userData.ang),sa=Math.sin(o.userData.ang);\n    const ox=o.position.x,oz=o.position.z;\n    const x1=(ax-ox)*ca-(az-oz)*sa,z1=(ax-ox)*sa+(az-oz)*ca;\n    const x2=(bx-ox)*ca-(bz-oz)*sa,z2=(bx-ox)*sa+(bz-oz)*ca;\n    const ex=o.userData.halfL+pad,ez=o.userData.halfW+pad;\n    const ux=x2-x1,uz=z2-z1;\n    let t0=0,t1=1;\n    const slabs=[[-ux,x1+ex],[ux,ex-x1],[-uz,z1+ez],[uz,ez-z1]];\n    for(let i=0;i<4;i++){\n      const p=slabs[i][0],q=slabs[i][1];\n      if(Math.abs(p)<1e-9){if(q<0)return false;continue}\n      const r=q/p;\n      if(p<0){if(r>t1)return false;if(r>t0)t0=r}\n      else{if(r<t0)return false;if(r<t1)t1=r}\n    }\n    return t0<=t1;\n  }\n  const rad=1.08+pad,len2=dx*dx+dz*dz;\n  const t=len2>1e-9?Math.max(0,Math.min(1,((o.position.x-ax)*dx+(o.position.z-az)*dz)/len2)):0;\n  return Math.hypot(ax+dx*t-o.position.x,az+dz*t-o.position.z)<rad;\n}\n",
+      "after": "function segHitsObstacle(o,ax,az,bx,bz,pad){\n  pad=pad||0;\n  const dx=bx-ax,dz=bz-az,u=o.userData;\n  if(u&&u.kind==='wall'){\n    if(u._ca===undefined){u._ca=Math.cos(u.ang||0);u._sa=Math.sin(u.ang||0);}\n    const ca=u._ca,sa=u._sa,ox=o.position.x,oz=o.position.z;\n    const x1=(ax-ox)*ca-(az-oz)*sa,z1=(ax-ox)*sa+(az-oz)*ca;\n    const x2=(bx-ox)*ca-(bz-oz)*sa,z2=(bx-ox)*sa+(az-oz)*ca;\n    const ex=u.halfL+pad,ez=u.halfW+pad,ux=x2-x1,uz=z2-z1;\n    let t0=0,t1=1,p,q,r;\n    p=-ux;q=x1+ex;if(Math.abs(p)<1e-9){if(q<0)return false}else{r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}\n    p=ux;q=ex-x1;if(Math.abs(p)<1e-9){if(q<0)return false}else{r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}\n    p=-uz;q=z1+ez;if(Math.abs(p)<1e-9){if(q<0)return false}else{r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}\n    p=uz;q=ez-z1;if(Math.abs(p)<1e-9){if(q<0)return false}else{r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}\n    return t0<=t1;\n  }\n  const rad=1.08+pad,len2=dx*dx+dz*dz;\n  const tt=len2>1e-9?Math.max(0,Math.min(1,((o.position.x-ax)*dx+(o.position.z-az)*dz)/len2)):0;\n  const cx=ax+dx*tt-o.position.x,cz=az+dz*tt-o.position.z;\n  return cx*cx+cz*cz<rad*rad;\n}\n",
+      "final_html_line": 15473,
+      "base_html_line": 15465
+    },
+    {
+      "label": "hitObstacle",
+      "kind": "span",
+      "anchor": "function hitObstacle( ... function segHitsObstacle(",
+      "line": 15456,
+      "before": "function hitObstacle(o,x,z,pad){\n  const dx=x-o.position.x,dz=z-o.position.z;\n  if(o.userData&&o.userData.kind==='wall'){\n    const ca=Math.cos(o.userData.ang),sa=Math.sin(o.userData.ang);\n    const lx=dx*ca-dz*sa,lz=dx*sa+dz*ca;\n    return Math.abs(lx)<o.userData.halfL+pad&&Math.abs(lz)<o.userData.halfW+pad;\n  }\n  return Math.hypot(dx,dz)<1.08+pad;\n}\n// 视线检测：自动瞄准优先锁定没有被掩体挡住的敌人，而不是无脑打最近的墙后目标\n",
+      "after": "function hitObstacle(o,x,z,pad){\n  const dx=x-o.position.x,dz=z-o.position.z,u=o.userData;\n  if(u&&u.kind==='wall'){\n    if(u._ca===undefined){u._ca=Math.cos(u.ang||0);u._sa=Math.sin(u.ang||0);}\n    const ca=u._ca,sa=u._sa;\n    const lx=dx*ca-dz*sa,lz=dx*sa+dz*ca;\n    return Math.abs(lx)<u.halfL+pad&&Math.abs(lz)<u.halfW+pad;\n  }\n  return Math.hypot(dx,dz)<1.08+pad;\n}\n",
+      "final_html_line": 15463,
+      "base_html_line": 15455
+    },
+    {
+      "label": "pushOutObstacle",
+      "kind": "span",
+      "anchor": "function pushOutObstacle( ... function spawnPillarAt(",
+      "line": 15646,
+      "before": "function pushOutObstacle(o,p,base,rad){\n  const dx=p.x-o.position.x,dz=p.z-o.position.z;\n  if(o.userData&&o.userData.kind==='wall'){\n    const ca=Math.cos(o.userData.ang),sa=Math.sin(o.userData.ang);\n    let lx=dx*ca-dz*sa,lz=dx*sa+dz*ca;\n    const ex=o.userData.halfL+rad,ez=o.userData.halfW+rad;\n    if(Math.abs(lx)>=ex||Math.abs(lz)>=ez)return;\n    const px=ex-Math.abs(lx),pz=ez-Math.abs(lz);\n    if(px<pz)lx+=(lx>=0?px:-px);else lz+=(lz>=0?pz:-pz);\n    p.x=o.position.x+lx*ca+lz*sa;p.z=o.position.z-lx*sa+lz*ca;\n  }else{\n    const dd=Math.hypot(dx,dz),min=base+rad;\n    if(dd<min&&dd>.001){p.x=o.position.x+dx/dd*min;p.z=o.position.z+dz/dd*min}\n  }\n}\n",
+      "after": "function pushOutObstacle(o,p,base,rad){\n  const dx=p.x-o.position.x,dz=p.z-o.position.z,u=o.userData;\n  if(u&&u.kind==='wall'){\n    if(u._ca===undefined){u._ca=Math.cos(u.ang||0);u._sa=Math.sin(u.ang||0);}\n    const ca=u._ca,sa=u._sa;\n    let lx=dx*ca-dz*sa,lz=dx*sa+dz*ca;\n    const ex=u.halfL+rad,ez=u.halfW+rad;\n    if(Math.abs(lx)>=ex||Math.abs(lz)>=ez)return;\n    const px=ex-Math.abs(lx),pz=ez-Math.abs(lz);\n    if(px<pz)lx+=(lx>=0?px:-px);else lz+=(lz>=0?pz:-pz);\n    p.x=o.position.x+lx*ca+lz*sa;p.z=o.position.z-lx*sa+lz*ca;\n  }else{\n    const dd=Math.hypot(dx,dz),min=base+rad;\n    if(dd<min&&dd>.001){p.x=o.position.x+dx/dd*min;p.z=o.position.z+dz/dd*min}\n  }\n}\n",
+      "final_html_line": 15653,
+      "base_html_line": 15649
+    },
+    {
+      "label": "diffMul",
+      "kind": "replace",
+      "anchor": "const diffMul=()=>{\n  const r=(game&&game.room)||0;\n  // 极限：明显更高的血量倍率，并随关卡继续爬升（旧版 1.45 到后期偏软）\n  if(difficulty==='extreme",
+      "line": 14696,
+      "before": "const diffMul=()=>{\n  const r=(game&&game.room)||0;\n  // 极限：明显更高的血量倍率，并随关卡继续爬升（旧版 1.45 到后期偏软）\n  if(difficulty==='extreme')return 1.72+Math.min(.45,Math.max(0,r-5)*.03);\n  // 中级后期缓慢加压，避免 10 房后 Build 成型就滚雪球\n  if(difficulty==='medium')return 1.34+Math.min(.26,Math.max(0,r-4)*.04);\n  return 1;\n};",
+      "after": "const diffMul=()=>{const r=(game&&game.room)||0,P=nsDiffProfile();return P.hpBase+Math.min(P.hpCap,Math.max(0,r-P.hpStart)*P.hpStep);};",
+      "final_html_line": 14698,
+      "base_html_line": 14695
+    },
+    {
+      "label": "spdMul",
+      "kind": "replace",
+      "anchor": "const spdMul=(game.endless&&game.room>FINAL_SECTOR?1+Math.min(.8,Math.sqrt(game.room-FINAL_SECTOR)*.065):1)*(game.extrem",
+      "line": 15845,
+      "before": "const spdMul=(game.endless&&game.room>FINAL_SECTOR?1+Math.min(.8,Math.sqrt(game.room-FINAL_SECTOR)*.065):1)*(game.extreme?1.18:1);",
+      "after": "const spdMul=(game.endless&&game.room>FINAL_SECTOR?1+Math.min(.8,Math.sqrt(game.room-FINAL_SECTOR)*.065):1)*nsDiffProfile().spdMul;",
+      "final_html_line": 15859,
+      "base_html_line": 15854
+    },
+    {
+      "label": "newRun hitstop/acc reset",
+      "kind": "replace",
+      "anchor": "camPunch=0;camKickX=0;camKickZ=0;if(typeof b62HurtReset",
+      "line": 15012,
+      "before": "camPunch=0;camKickX=0;camKickZ=0;if(typeof b62HurtReset",
+      "after": "try{hitStop=0;}catch(_e){}try{acc=0;}catch(_e){}camPunch=0;camKickX=0;camKickZ=0;if(typeof b62HurtReset",
+      "final_html_line": 15014,
+      "base_html_line": 15018
+    },
+    {
+      "label": "update tickSeq",
+      "kind": "replace",
+      "anchor": "function update(dt){\n  const g=game;if(!g||g.over||state!=='play')return;",
+      "line": 17687,
+      "before": "function update(dt){\n  const g=game;if(!g||g.over||state!=='play')return;",
+      "after": "function update(dt){\n  const g=game;if(!g||g.over||state!=='play')return;g._tickSeq=(g._tickSeq||0)+1;",
+      "final_html_line": 17693,
+      "base_html_line": 17696
+    },
+    {
+      "label": "update DP + NSGrid.build",
+      "kind": "replace",
+      "anchor": "if(typeof b61Tick==='function')b61Tick(dt);",
+      "line": 17692,
+      "before": "if(typeof b61Tick==='function')b61Tick(dt);",
+      "after": "if(typeof b61Tick==='function')b61Tick(dt);\n  const DP=nsDiffProfile();NSGrid.build(enemies);",
+      "final_html_line": 17698,
+      "base_html_line": 17701
+    },
+    {
+      "label": "wave batch",
+      "kind": "replace",
+      "anchor": "const batch=Math.min(g.waveQueue.length,2+(Math.random()<.4?1:0));",
+      "line": 17702,
+      "before": "const batch=Math.min(g.waveQueue.length,2+(Math.random()<.4?1:0));",
+      "after": "const batch=Math.min(g.waveQueue.length,DP.batchBase+(Math.random()<.4?1:0));",
+      "final_html_line": 17708,
+      "base_html_line": 17710
+    },
+    {
+      "label": "wave gap",
+      "kind": "replace",
+      "anchor": "g.waveT=(g.waveGap||2.2)+rnd(0,.8)*(g.waveGap?.3:1);",
+      "line": 17708,
+      "before": "g.waveT=(g.waveGap||2.2)+rnd(0,.8)*(g.waveGap?.3:1);",
+      "after": "g.waveT=(g.waveGap||DP.waveGap)+rnd(0,.8)*(g.waveGap?.3:1);",
+      "final_html_line": 17714,
+      "base_html_line": 17716
+    },
+    {
+      "label": "auto-aim LOS loop",
+      "kind": "span",
+      "anchor": "      let seen=null,sd=1e9,near=null,nd=1e9; ...       if(sp===player&&manualAimActive()){",
+      "line": 17768,
+      "before": "      let seen=null,sd=1e9,near=null,nd=1e9;\n      for(const e of enemies){if(e.dead)continue;\n        const d2=(e.x-sp.position.x)**2+(e.z-sp.position.z)**2;\n        if(d2<nd){nd=d2;near=e}\n        if(d2<sd&&hasClearSight(sp.position.x,sp.position.z,e.x,e.z)){sd=d2;seen=e}}\n",
+      "after": "      let near=null,nd=1e9;\n      for(const e of enemies){if(e.dead)continue;const d2=(e.x-sp.position.x)**2+(e.z-sp.position.z)**2;if(d2<nd){nd=d2;near=e}}\n      const isMan=(sp===player&&manualAimActive()),manMp=isMan?manualAimPoint():null;\n      let seen=null,sd=1e9;\n      if(!isMan||!manMp){\n        for(const e of enemies){if(e.dead||e===near&&false)continue;const d2=(e.x-sp.position.x)**2+(e.z-sp.position.z)**2;if(d2<sd&&nsLOS(e,sp.position.x,sp.position.z,g._tickSeq)){sd=d2;seen=e}}\n      }\n",
+      "final_html_line": 17774,
+      "base_html_line": 17776
+    },
+    {
+      "label": "manual mp reuse",
+      "kind": "replace",
+      "anchor": "        const mp=manualAimPoint();",
+      "line": 17777,
+      "before": "        const mp=manualAimPoint();",
+      "after": "        const mp=manMp||manualAimPoint();",
+      "final_html_line": 17783,
+      "base_html_line": 17783
+    },
+    {
+      "label": "aura & dome grid loops",
+      "kind": "span",
+      "anchor": "  // enemies — support units link and empower nearby hostiles ...   for(let i=enemies.length-1;i>=0;i--){",
+      "line": 17843,
+      "before": "  // enemies — support units link and empower nearby hostiles\n  g.chargeCount=0;\n  for(const e of enemies){e.buffed=false;e.buffSrc=null;e.dome=false}\n  // Keep only the nearest three aura targets in a tiny fixed list; this avoids\n  // allocating/sorting a full candidate array for every support unit every tick.\n  for(const sup of enemies){\n    if(sup.dead||sup.deployT>0||!(sup.kind==='weaver'||sup.commander))continue;\n    const range2=sup.commander?49:81,nearest=[];\n    for(const o of enemies){\n      if(o.dead||o===sup)continue;\n      const dx=o.x-sup.x,dz=o.z-sup.z,d2=dx*dx+dz*dz;\n      if(d2>=range2)continue;\n      let at=nearest.length;\n      for(let j=0;j<nearest.length;j++)if(d2<nearest[j][0]){at=j;break}\n      if(at<4){nearest.splice(at,0,[d2,o]);if(nearest.length>4)nearest.pop()}\n    }\n    for(let j=0;j<nearest.length;j++){const o=nearest[j][1];if(!o.buffed){o.buffed=true;o.buffSrc=sup}}\n  }\n  // B53 AEGIS：范围内友军获得穹顶减伤（不可叠加）\n  for(const sup of enemies){\n    if(sup.dead||sup.deployT>0||sup.kind!=='aegis')continue;\n    const r2=sup.domeR2||30.2;\n    for(const o of enemies){\n      if(o.dead||o===sup||o.core||o.kind==='boss')continue;\n      const ddx=o.x-sup.x,ddz=o.z-sup.z;if(ddx*ddx+ddz*ddz<=r2)o.dome=true;\n    }\n  }\n",
+      "after": "  // enemies — support units link and empower nearby hostiles (NSGrid accelerated, INTERNAL ONLY)\n  g.chargeCount=0;\n  for(const e of enemies){e.buffed=false;e.buffSrc=null;e.dome=false}\n  const _ad=window.__nsAuraD,_ae=window.__nsAuraE;\n  for(const sup of enemies){\n    if(sup.dead||sup.deployT>0||!(sup.kind==='weaver'||sup.commander))continue;\n    const range2=sup.commander?49:81;\n    for(let z0=0;z0<4;z0++){_ad[z0]=1e9;_ae[z0]=null}\n    const _qn=NSGrid.query(sup.x,sup.z,9);\n    for(let q=0;q<_qn;q++){\n      const o=NSGrid.queryItems[q];\n      if(!o||o.dead||o===sup)continue;\n      const dx=o.x-sup.x,dz=o.z-sup.z,d2=dx*dx+dz*dz;\n      if(d2>=range2)continue;\n      let at=4;if(d2<_ad[3])at=3;if(d2<_ad[2])at=2;if(d2<_ad[1])at=1;if(d2<_ad[0])at=0;\n      if(at<4){for(let j=3;j>at;j--){_ad[j]=_ad[j-1];_ae[j]=_ae[j-1]}_ad[at]=d2;_ae[at]=o}\n    }\n    for(let j=0;j<4;j++){const o=_ae[j];if(o&&!o.buffed){o.buffed=true;o.buffSrc=sup}}\n  }\n  for(const sup of enemies){\n    if(sup.dead||sup.deployT>0||sup.kind!=='aegis')continue;\n    const r2=sup.domeR2||30.2;\n    const _an=NSGrid.query(sup.x,sup.z,Math.sqrt(r2));\n    for(let q=0;q<_an;q++){\n      const o=NSGrid.queryItems[q];\n      if(o&&!o.dead&&o!==sup&&!o.core&&o.kind!=='boss'){const ddx=o.x-sup.x,ddz=o.z-sup.z;if(ddx*ddx+ddz*ddz<=r2)o.dome=true}\n    }\n  }\n",
+      "final_html_line": 17849,
+      "base_html_line": 17849
+    },
+    {
+      "label": "separation grid",
+      "kind": "span",
+      "anchor": "    for(const o of enemies){\n      if(o===e||o.dead||o.deployT>0||o.core||o.kind==='boss'||o.kind==='core')continue; ...     const tangX=-dz/dist,tangZ=dx/dist;",
+      "line": 17950,
+      "before": "    for(const o of enemies){\n      if(o===e||o.dead||o.deployT>0||o.core||o.kind==='boss'||o.kind==='core')continue;\n      const sx=e.x-o.x,sz=e.z-o.z,sd2=sx*sx+sz*sz,minD=e.r+o.r+.65;\n      if(sd2<minD*minD&&sd2>1e-4){const sd=Math.sqrt(sd2),f=(minD-sd)/minD;cohx+=sx/sd*f;cohz+=sz/sd*f}\n    }\n",
+      "after": "    const _sepN=NSGrid.query(e.x,e.z,3.8);\n    for(let _q=0;_q<_sepN;_q++){\n      const o=NSGrid.queryItems[_q];\n      if(o===e||o.dead||o.deployT>0||o.core||o.kind==='boss'||o.kind==='core')continue;\n      const sx=e.x-o.x,sz=e.z-o.z,sd2=sx*sx+sz*sz,minD=e.r+o.r+.65;\n      if(sd2<minD*minD&&sd2>1e-4){const sd=Math.sqrt(sd2),f=(minD-sd)/minD;cohx+=sx/sd*f;cohz+=sz/sd*f}\n    }\n",
+      "final_html_line": 17956,
+      "base_html_line": 17955
+    },
+    {
+      "label": "melee predictive lead",
+      "kind": "replace",
+      "anchor": "    if(e.kind==='shooter'){",
+      "line": 17964,
+      "before": "    if(e.kind==='shooter'){",
+      "after": "    if(DP.meleeLead>0&&(e.kind==='drone'||e.kind==='swarm'||e.kind==='splitter'||e.kind==='tank')&&dist>4.0&&e.charge<=0&&e.fuse===undefined){\n      const _ms=Math.min(1,(dist-4)/6),_ml=nsMeleeLeadSteer(mvx,mvz,_tpx,_tpz,e.x,e.z,(_tvx||0)*60,(_tvz||0)*60,DP.meleeLead,0.55*_ms);\n      mvx=_ml.x;mvz=_ml.z;\n    }\n    if(e.kind==='shooter'){",
+      "final_html_line": 17970,
+      "base_html_line": 17967
+    },
+    {
+      "label": "shooter volley shot",
+      "kind": "replace",
+      "anchor": "fireEnemyShot(e,e.telAng+(e.volley-2)*(g.extreme?.1:.08),g.extreme?11.2:12.4,1,1);",
+      "line": 17978,
+      "before": "fireEnemyShot(e,e.telAng+(e.volley-2)*(g.extreme?.1:.08),g.extreme?11.2:12.4,1,1);",
+      "after": "fireEnemyShot(e,e.telAng+(e.volley-2)*(g.extreme?.1:.08),DP.shooterSpd,1,1);",
+      "final_html_line": null,
+      "base_html_line": 17977
+    },
+    {
+      "label": "shooter volley gap",
+      "kind": "replace",
+      "anchor": "e.volley--;e.volleyT=g.extreme?.16:.115;",
+      "line": 17979,
+      "before": "e.volley--;e.volleyT=g.extreme?.16:.115;",
+      "after": "e.volley--;e.volleyT=DP.shooterVolleyGap;",
+      "final_html_line": 17985,
+      "base_html_line": 17978
+    },
+    {
+      "label": "shooter cached los",
+      "kind": "replace",
+      "anchor": "      const losP=canEngage&&hasClearSight(e.x,e.z,_tpx,_tpz);",
+      "line": 17982,
+      "before": "      const losP=canEngage&&hasClearSight(e.x,e.z,_tpx,_tpz);",
+      "after": "      const losP=canEngage&&nsLOS(e,_tpx,_tpz,g._tickSeq);",
+      "final_html_line": 17988,
+      "base_html_line": 17981
+    },
+    {
+      "label": "muzzle cap",
+      "kind": "replace",
+      "anchor": "if(e.cd<=0&&dist<16&&e.tele<=0&&e.volley<=0&&canEngage&&losP&&((typeof b64MuzzleCount!=='function')||b64MuzzleCount()<6)",
+      "line": 17983,
+      "before": "if(e.cd<=0&&dist<16&&e.tele<=0&&e.volley<=0&&canEngage&&losP&&((typeof b64MuzzleCount!=='function')||b64MuzzleCount()<6)){",
+      "after": "if(e.cd<=0&&dist<16&&e.tele<=0&&e.volley<=0&&canEngage&&losP&&((typeof b64MuzzleCount!=='function')||b64MuzzleCount()<DP.muzzleCap)){",
+      "final_html_line": 17989,
+      "base_html_line": 17982
+    },
+    {
+      "label": "shooter tele/cd",
+      "kind": "replace",
+      "anchor": "        const stT=g.extreme?1.0:1.02;\n        const cdT=g.extreme?.82:.8;",
+      "line": 17984,
+      "before": "        const stT=g.extreme?1.0:1.02;\n        const cdT=g.extreme?.82:.8;",
+      "after": "        const stT=DP.shooterTele;\n        const cdT=DP.shooterCd;",
+      "final_html_line": 17990,
+      "base_html_line": 17983
+    },
+    {
+      "label": "shooter lane spd match",
+      "kind": "replace",
+      "anchor": "else if(typeof b60ShotLane==='function')b60ShotLane(e.x,e.z,e.telAng,stT,e.col,{half:1.05,spread:g.extreme?.10:.08,spd:g",
+      "line": 17990,
+      "before": "else if(typeof b60ShotLane==='function')b60ShotLane(e.x,e.z,e.telAng,stT,e.col,{half:1.05,spread:g.extreme?.10:.08,spd:g.extreme?11.2:12.4});",
+      "after": "else if(typeof b60ShotLane==='function')b60ShotLane(e.x,e.z,e.telAng,stT,e.col,{half:1.05,spread:g.extreme?.10:.08,spd:DP.shooterSpd});",
+      "final_html_line": 17996,
+      "base_html_line": 17989
+    },
+    {
+      "label": "shooter fire los cache",
+      "kind": "replace",
+      "anchor": "if(e.tele>0&&e.tele<dt*1.5&&e.telAng!==undefined&&e.volley<=0&&hasClearSight(e.x,e.z,_tpx,_tpz)){e.volley=3;e.volleyT=0;",
+      "line": 17993,
+      "before": "if(e.tele>0&&e.tele<dt*1.5&&e.telAng!==undefined&&e.volley<=0&&hasClearSight(e.x,e.z,_tpx,_tpz)){e.volley=3;e.volleyT=0;}",
+      "after": "if(e.tele>0&&e.tele<dt*1.5&&e.telAng!==undefined&&e.volley<=0&&nsLOS(e,_tpx,_tpz,g._tickSeq)){e.volley=3;e.volleyT=0;}",
+      "final_html_line": 17999,
+      "base_html_line": 17992
+    },
+    {
+      "label": "sniper spd",
+      "kind": "replace",
+      "anchor": "fireEnemyShot(e,e.telAng+(e.shots===1?e.side*.14:0),g.extreme?25:22,e.shots===1?1:2,e.shots===1?1.2:1.6);",
+      "line": 18000,
+      "before": "fireEnemyShot(e,e.telAng+(e.shots===1?e.side*.14:0),g.extreme?25:22,e.shots===1?1:2,e.shots===1?1.2:1.6);",
+      "after": "fireEnemyShot(e,e.telAng+(e.shots===1?e.side*.14:0),DP.sniperSpd,e.shots===1?1:2,e.shots===1?1.2:1.6);",
+      "final_html_line": 18006,
+      "base_html_line": 17999
+    },
+    {
+      "label": "sniper cap/los",
+      "kind": "replace",
+      "anchor": "if(e.cd<=0&&dist<22&&e.tele<=0&&e.shots<=0&&canEngage&&((typeof b64AimCount!=='function')||b64AimCount()<6)&&hasClearSig",
+      "line": 18004,
+      "before": "if(e.cd<=0&&dist<22&&e.tele<=0&&e.shots<=0&&canEngage&&((typeof b64AimCount!=='function')||b64AimCount()<6)&&hasClearSight(e.x,e.z,_tpx,_tpz)){",
+      "after": "if(e.cd<=0&&dist<22&&e.tele<=0&&e.shots<=0&&canEngage&&((typeof b64AimCount!=='function')||b64AimCount()<DP.aimCap)&&nsLOS(e,_tpx,_tpz,g._tickSeq)){",
+      "final_html_line": 18010,
+      "base_html_line": 18003
+    },
+    {
+      "label": "sniper tele",
+      "kind": "replace",
+      "anchor": "const snT=g.extreme?1.15:1.55;",
+      "line": 18005,
+      "before": "const snT=g.extreme?1.15:1.55;",
+      "after": "const snT=DP.sniperTele;",
+      "final_html_line": 18011,
+      "base_html_line": 18004
+    },
+    {
+      "label": "charge cap",
+      "kind": "replace",
+      "anchor": "&&(g.chargeCount||0)<2){",
+      "line": 18040,
+      "before": "&&(g.chargeCount||0)<2){",
+      "after": "&&(g.chargeCount||0)<DP.chargeCap){",
+      "final_html_line": 18046,
+      "base_html_line": 18039
+    },
+    {
+      "label": "hazard spawn profile",
+      "kind": "replace",
+      "anchor": "    g.hazardSpawnT=g.extreme?rnd(1.55,2.7):rnd(2.6,4.3);\n    if(hazards.length<(g.extreme?5:4))spawnTrailHazard();",
+      "line": 17838,
+      "before": "    g.hazardSpawnT=g.extreme?rnd(1.55,2.7):rnd(2.6,4.3);\n    if(hazards.length<(g.extreme?5:4))spawnTrailHazard();",
+      "after": "    g.hazardSpawnT=rnd(DP.hazGapMin,DP.hazGapMax);\n    if(hazards.length<DP.hazCap)spawnTrailHazard();",
+      "final_html_line": 17844,
+      "base_html_line": 17844
+    },
+    {
+      "label": "bullet hits scratch",
+      "kind": "span",
+      "anchor": "      const hits=[]; ...     if(gone){scene.remove(b.m);",
+      "line": 18232,
+      "before": "      const hits=[];\n      for(const e of enemies){\n        if(e.dead||b.hitIds.has(e))continue;\n        let t=((e.x-prevX)*sx+(e.z-prevZ)*sz)/sl2;\n        if(t<0)t=0;else if(t>1)t=1;\n        const cx=prevX+sx*t,cz=prevZ+sz*t,rr=e.r+.3;\n        if((e.x-cx)*(e.x-cx)+(e.z-cz)*(e.z-cz)<rr*rr)hits.push([t,e]);\n      }\n      if(hits.length){\n        hits.sort(function(a,b){return a[0]-b[0]});\n        for(const hh of hits){\n          if(gone)break;\n          const res=applyBulletHit(b,hh[1],g);\n          if(res==='gone')gone=true;else if(res==='bounce')break;\n        }\n      }\n    }\n",
+      "after": "      const _HT=window.__nsHT,_HE=window.__nsHE;let hn=0;\n      for(const e of enemies){\n        if(e.dead||b.hitIds.has(e))continue;\n        let t=((e.x-prevX)*sx+(e.z-prevZ)*sz)/sl2;\n        if(t<0)t=0;else if(t>1)t=1;\n        const cx=prevX+sx*t,cz=prevZ+sz*t,rr=e.r+.3;\n        if((e.x-cx)*(e.x-cx)+(e.z-cz)*(e.z-cz)<rr*rr&&hn<128){\n          let ins=hn++;while(ins>0&&_HT[ins-1]>t){_HT[ins]=_HT[ins-1];_HE[ins]=_HE[ins-1];ins--}\n          _HT[ins]=t;_HE[ins]=e;\n        }\n      }\n      if(hn){\n        for(let hi=0;hi<hn;hi++){\n          if(gone)break;\n          const res=applyBulletHit(b,_HE[hi],g);\n          if(res==='gone')gone=true;else if(res==='bounce')break;\n        }\n      }\n    }\n",
+      "final_html_line": 18238,
+      "base_html_line": 18231
+    },
+    {
+      "label": "hud score cache",
+      "kind": "replace",
+      "anchor": "  _txt('score',g.score.toLocaleString());",
+      "line": 17084,
+      "before": "  _txt('score',g.score.toLocaleString());",
+      "after": "  if(HUD._sc!==g.score){HUD._sc=g.score;HUD._scStr=g.score.toLocaleString();}_txt('score',HUD._scStr||'');",
+      "final_html_line": 17090,
+      "base_html_line": 17093
+    },
+    {
+      "label": "nextRoom count",
+      "kind": "replace",
+      "anchor": "const count=Math.min((g.coop&&!g.pvp)?19:17,\n      (room<3?3:3+Math.round(room*.8))+(g.coop&&!g.pvp?2:0)+\n      (g.endle",
+      "line": 15367,
+      "before": "const count=Math.min((g.coop&&!g.pvp)?19:17,\n      (room<3?3:3+Math.round(room*.8))+(g.coop&&!g.pvp?2:0)+\n      (g.endless&&room>FINAL_SECTOR?Math.min((g.coop&&!g.pvp)?11:9,Math.floor((room-FINAL_SECTOR)/2)):0)+\n      (difficulty==='extreme'?Math.ceil(room*.30):difficulty==='medium'?Math.ceil(room*.20):0));",
+      "after": "const _cp=nsDiffProfile();\n    const count=Math.min((g.coop&&!g.pvp)?_cp.roomCapCoop:_cp.roomCapSolo,\n      (room<3?3:3+Math.round(room*.8))+(g.coop&&!g.pvp?2:0)+\n      (g.endless&&room>FINAL_SECTOR?Math.min((g.coop&&!g.pvp)?11:9,Math.floor((room-FINAL_SECTOR)/2)):0)+\n      nsRoomExtra(room));",
+      "final_html_line": 15369,
+      "base_html_line": 15373
+    },
+    {
+      "label": "nextRoom firstWave & squadPlan",
+      "kind": "replace",
+      "anchor": "const firstWave=room<2?count:Math.max(3,Math.ceil(count*.55));",
+      "line": 15373,
+      "before": "const firstWave=room<2?count:Math.max(3,Math.ceil(count*.55));",
+      "after": "const firstWave=room<2?count:Math.max(3,Math.ceil(count*_cp.firstWaveFrac));\n      const _squadPlan=nsSquadPlan(kinds,count,room);",
+      "final_html_line": 15375,
+      "base_html_line": 15378
+    },
+    {
+      "label": "nextRoom kind from squadPlan",
+      "kind": "replace",
+      "anchor": "const kind=kinds[Math.floor(Math.random()*kinds.length)];",
+      "line": 15376,
+      "before": "const kind=kinds[Math.floor(Math.random()*kinds.length)];",
+      "after": "const kind=_squadPlan[i];",
+      "final_html_line": 15378,
+      "base_html_line": 15380
+    },
+    {
+      "label": "nextRoom waveT",
+      "kind": "replace",
+      "anchor": "if(g.waveQueue.length)g.waveT=g.extreme?1.5:2.4;",
+      "line": 15384,
+      "before": "if(g.waveQueue.length)g.waveT=g.extreme?1.5:2.4;",
+      "after": "if(g.waveQueue.length)g.waveT=_cp.waveT;",
+      "final_html_line": 15386,
+      "base_html_line": 15388
+    },
+    {
+      "label": "nextRoom initial hazardT",
+      "kind": "replace",
+      "anchor": "  g.hazardSpawnT=g.extreme?rnd(2.2,3.4):rnd(3.4,5.2);",
+      "line": 15240,
+      "before": "  g.hazardSpawnT=g.extreme?rnd(2.2,3.4):rnd(3.4,5.2);",
+      "after": "  g.hazardSpawnT=rnd(nsDiffProfile().hazGapMin*.8,nsDiffProfile().hazGapMax*.8);",
+      "final_html_line": 15242,
+      "base_html_line": 15246
+    },
+    {
+      "label": "gauntlet waveGap",
+      "kind": "replace",
+      "anchor": "g.waveGap=g.extreme?.68:1.0;",
+      "line": 15351,
+      "before": "g.waveGap=g.extreme?.68:1.0;",
+      "after": "g.waveGap=g.extreme?.62:(difficulty==='medium'?.8:1.0);",
+      "final_html_line": 15353,
+      "base_html_line": 15357
+    },
+    {
+      "label": "elite medium bonus",
+      "kind": "replace",
+      "anchor": "(difficulty==='medium'&&room>=4?1:0)",
+      "line": 15312,
+      "before": "(difficulty==='medium'&&room>=4?1:0)",
+      "after": "(difficulty==='medium'?1:0)",
+      "final_html_line": 15314,
+      "base_html_line": 15318
+    },
+    {
+      "label": "nextRoom tactical cover placement",
+      "kind": "replace",
+      "anchor": "    if(!sceneStructuralCover(room,'combat')){\n      if(room>=3){const oc=Math.min(6,2+Math.floor(room/3));for(let i=0;i<",
+      "line": 15385,
+      "before": "    if(!sceneStructuralCover(room,'combat')){\n      if(room>=3){const oc=Math.min(6,2+Math.floor(room/3));for(let i=0;i<oc;i++)spawnPillarAt(rnd(0,TAU),rnd(9,21))}\n      if(room>=3){const wc=Math.min(3,1+Math.floor(room/4));\n        for(let i=0;i<wc;i++){\n          let wx=0,wz=0,ok=false;\n          for(let t=0;t<8&&!ok;t++){\n            const a=rnd(0,TAU),d=rnd(10,20);wx=Math.cos(a)*d;wz=Math.sin(a)*d;ok=true;\n            for(const o of obstacles)if(Math.hypot(o.position.x-wx,o.position.z-wz)<5){ok=false;break}\n          }\n          if(ok)spawnWall(wx,wz,0);\n        }\n      }\n    }",
+      "after": "    if(!sceneStructuralCover(room,'combat')){\n      if(room>=3){\n        const oc=Math.min(5,1+Math.floor(room/3));\n        for(let i=0;i<oc;i++){\n          let px=0,pz=0,ok=false;\n          for(let tr=0;tr<10&&!ok;tr++){\n            const a=i/oc*TAU+rnd(-.3,.3),d=rnd(7.8,14.5);px=Math.cos(a)*d;pz=Math.sin(a)*d;ok=true;\n            for(const o of obstacles)if(Math.hypot(o.position.x-px,o.position.z-pz)<4.8){ok=false;break}\n          }\n          if(ok)spawnPillarAt(Math.atan2(pz,px),Math.hypot(px,pz));\n        }\n      }\n      if(room>=3){const wc=Math.min(3,1+Math.floor(room/4));\n        for(let i=0;i<wc;i++){\n          let wx=0,wz=0,ok=false;\n          for(let tr=0;tr<10&&!ok;tr++){\n            const a=(i+0.5)/wc*TAU+rnd(-.35,.35),d=rnd(9,15.5);wx=Math.cos(a)*d;wz=Math.sin(a)*d;ok=true;\n            for(const o of obstacles)if(Math.hypot(o.position.x-wx,o.position.z-wz)<5){ok=false;break}\n          }\n          if(ok)spawnWall(wx,wz,rnd(-.55,.55));\n        }\n      }\n    }",
+      "final_html_line": 15387,
+      "base_html_line": 15389
+    },
+    {
+      "label": "dmg bonus IIFE",
+      "kind": "replace",
+      "anchor": "dmg:(kind==='charger'?1:(k.dmg||1)+(function(){\n      if(difficulty!=='extreme')return 0;\n      // 极限：远程/自爆/Boss 全程 +1；第",
+      "line": 15861,
+      "before": "dmg:(kind==='charger'?1:(k.dmg||1)+(function(){\n      if(difficulty!=='extreme')return 0;\n      // 极限：远程/自爆/Boss 全程 +1；第 5 关起重装/炮台/织网者也 +1\n      if(kind==='boss'||kind==='bomber'||kind==='sniper'||kind==='core')return 1;\n      // B44：射手前期不再 +1 伤害（8 关后才加），避免极限前中期被两发秒\n      if(kind==='shooter')return game.room>=8?1:0;\n      if(game.room>=5&&(kind==='tank'||kind==='weaver'||kind==='charger'))return 1;\n      return 0;\n    })())",
+      "after": "dmg:(kind==='charger'?1:(k.dmg||1)+nsEnemyDmgBonus(kind,game.room||1))",
+      "final_html_line": 15863,
+      "base_html_line": 15858
+    },
+    {
+      "label": "coin economy tiers",
+      "kind": "replace",
+      "anchor": "const coinN=(difficulty==='extreme'?2:difficulty==='medium'?4:5)",
+      "line": 16579,
+      "before": "const coinN=(difficulty==='extreme'?2:difficulty==='medium'?4:5)",
+      "after": "const coinN=(difficulty==='extreme'?2:difficulty==='medium'?3:5)",
+      "final_html_line": 16581,
+      "base_html_line": 16584
+    },
+    {
+      "label": "bomber lead",
+      "kind": "replace",
+      "anchor": "const lead=g.extreme?.42:.3;",
+      "line": 18058,
+      "before": "const lead=g.extreme?.42:.3;",
+      "after": "const lead=nsDiffVal(.3,.42,.36);",
+      "final_html_line": 18060,
+      "base_html_line": 18053
+    },
+    {
+      "label": "bomber fuse & warn r",
+      "kind": "replace",
+      "anchor": "e.fuse=g.extreme?.55:.8;if(typeof b60Fuse==='function')b60Fuse(e,g.extreme?3.9:3.4,e.fuse,e.col);",
+      "line": 18064,
+      "before": "e.fuse=g.extreme?.55:.8;if(typeof b60Fuse==='function')b60Fuse(e,g.extreme?3.9:3.4,e.fuse,e.col);",
+      "after": "e.fuse=nsDiffVal(.8,.55,.66);if(typeof b60Fuse==='function')b60Fuse(e,nsDiffVal(3.4,3.9,3.6),e.fuse,e.col);",
+      "final_html_line": 18066,
+      "base_html_line": 18059
+    },
+    {
+      "label": "bomber bRad",
+      "kind": "replace",
+      "anchor": "const bRad=g.extreme?3.9:3.4;",
+      "line": 18069,
+      "before": "const bRad=g.extreme?3.9:3.4;",
+      "after": "const bRad=nsDiffVal(3.4,3.9,3.6);",
+      "final_html_line": 18071,
+      "base_html_line": 18064
+    },
+    {
+      "label": "bomber subbullet spd",
+      "kind": "replace",
+      "anchor": "vx:Math.cos(a)*(g.extreme?10.5:8.5),vz:Math.sin(a)*(g.extreme?10.5:8.5)",
+      "line": 18076,
+      "before": "vx:Math.cos(a)*(g.extreme?10.5:8.5),vz:Math.sin(a)*(g.extreme?10.5:8.5)",
+      "after": "vx:Math.cos(a)*nsDiffVal(8.5,10.5,9.5),vz:Math.sin(a)*nsDiffVal(8.5,10.5,9.5)",
+      "final_html_line": 18078,
+      "base_html_line": 18071
+    },
+    {
+      "label": "mortar cd",
+      "kind": "replace",
+      "anchor": "e.cd=g.extreme?2.7:3.4;e.tele=.4;",
+      "line": 18087,
+      "before": "e.cd=g.extreme?2.7:3.4;e.tele=.4;",
+      "after": "e.cd=nsDiffVal(3.4,2.7,3.05);e.tele=.4;",
+      "final_html_line": 18089,
+      "base_html_line": 18082
+    },
+    {
+      "label": "mortar lead",
+      "kind": "replace",
+      "anchor": "const lead=g.extreme?.85:.65;",
+      "line": 18088,
+      "before": "const lead=g.extreme?.85:.65;",
+      "after": "const lead=nsDiffVal(.65,.85,.74);",
+      "final_html_line": 18090,
+      "base_html_line": 18083
+    },
+    {
+      "label": "mortar R & delay",
+      "kind": "replace",
+      "anchor": "const R=g.extreme?3.0:2.75,dl=g.extreme?.92:1.1;",
+      "line": 18090,
+      "before": "const R=g.extreme?3.0:2.75,dl=g.extreme?.92:1.1;",
+      "after": "const R=nsDiffVal(2.75,3.0,2.88),dl=nsDiffVal(1.1,.92,1.0);",
+      "final_html_line": 18092,
+      "base_html_line": 18085
+    },
+    {
+      "label": "charger end cd",
+      "kind": "replace",
+      "anchor": "e.chargeCd=g.extreme?2.7:3.3;e.cd=1.25;e.recoverT=.5;",
+      "line": 18040,
+      "before": "e.chargeCd=g.extreme?2.7:3.3;e.cd=1.25;e.recoverT=.5;",
+      "after": "e.chargeCd=nsDiffVal(3.3,2.7,3.0);e.cd=1.25;e.recoverT=.5;",
+      "final_html_line": 18042,
+      "base_html_line": 18035
+    },
+    {
+      "label": "charger correct",
+      "kind": "replace",
+      "anchor": "const na=oa+da*(g.extreme?.38:.3);",
+      "line": 18031,
+      "before": "const na=oa+da*(g.extreme?.38:.3);",
+      "after": "const na=oa+da*nsDiffVal(.3,.38,.34);",
+      "final_html_line": 18033,
+      "base_html_line": 18026
+    },
+    {
+      "label": "charger cwind",
+      "kind": "replace",
+      "anchor": "e.charge=g.extreme?.44:.42;e.cwind=g.extreme?.52:.62;",
+      "line": 18046,
+      "before": "e.charge=g.extreme?.44:.42;e.cwind=g.extreme?.52:.62;",
+      "after": "e.charge=nsDiffVal(.42,.44,.43);e.cwind=nsDiffVal(.62,.52,.57);",
+      "final_html_line": 18048,
+      "base_html_line": 18041
+    },
+    {
+      "label": "charger start cd",
+      "kind": "replace",
+      "anchor": "e.cd=1.25;e.chargeCd=g.extreme?2.7:3.3;",
+      "line": 18046,
+      "before": "e.cd=1.25;e.chargeCd=g.extreme?2.7:3.3;",
+      "after": "e.cd=1.25;e.chargeCd=nsDiffVal(3.3,2.7,3.0);",
+      "final_html_line": 18048,
+      "base_html_line": 18041
+    },
+    {
+      "label": "shooter spread",
+      "kind": "replace",
+      "anchor": "fireEnemyShot(e,e.telAng+(e.volley-2)*(g.extreme?.1:.08),DP.shooterSpd,1,1);",
+      "line": 17982,
+      "before": "fireEnemyShot(e,e.telAng+(e.volley-2)*(g.extreme?.1:.08),DP.shooterSpd,1,1);",
+      "after": "fireEnemyShot(e,e.telAng+(e.volley-2)*nsDiffVal(.08,.1,.09),DP.shooterSpd,1,1);",
+      "final_html_line": 17984,
+      "base_html_line": 17982
+    },
+    {
+      "label": "hurt iframe profile",
+      "kind": "replace",
+      "anchor": "const baseIv=g.extreme?.65:1.2;",
+      "line": 16316,
+      "before": "const baseIv=g.extreme?.65:1.2;",
+      "after": "const baseIv=nsDiffProfile().baseIv;",
+      "final_html_line": 16318,
+      "base_html_line": 16321
+    },
+    {
+      "label": "act mechanic gap profile",
+      "kind": "replace",
+      "anchor": "g.actNext = g.actMechT + (g.extreme ? 8.6 : 11.6) + rnd(-1.2, 1.2);",
+      "line": 4835,
+      "before": "g.actNext = g.actMechT + (g.extreme ? 8.6 : 11.6) + rnd(-1.2, 1.2);",
+      "after": "g.actNext = g.actMechT + nsDiffProfile().actGap + rnd(-1.2, 1.2);",
+      "final_html_line": 4837,
+      "base_html_line": 4834
+    },
+    {
+      "label": "shooter predictive aim tier",
+      "kind": "replace",
+      "anchor": "e.telAng=Math.atan2(dz+(g.extreme?_tvz*8:0),dx+(g.extreme?_tvx*8:0));",
+      "line": 17992,
+      "before": "e.telAng=Math.atan2(dz+(g.extreme?_tvz*8:0),dx+(g.extreme?_tvx*8:0));",
+      "after": "e.telAng=Math.atan2(dz+nsDiffVal(0,8,4.5)*_tvz,dx+nsDiffVal(0,8,4.5)*_tvx);",
+      "final_html_line": 17994,
+      "base_html_line": 17987
+    },
+    {
+      "label": "sniper predictive aim tier",
+      "kind": "replace",
+      "anchor": "e.telAng=Math.atan2(dz+(g.extreme?_tvz*12:0),dx+(g.extreme?_tvx*12:0));",
+      "line": 18011,
+      "before": "e.telAng=Math.atan2(dz+(g.extreme?_tvz*12:0),dx+(g.extreme?_tvx*12:0));",
+      "after": "e.telAng=Math.atan2(dz+nsDiffVal(0,12,7)*_tvz,dx+nsDiffVal(0,12,7)*_tvx);",
+      "final_html_line": 18013,
+      "base_html_line": 18006
+    },
+    {
+      "label": "healEvery 3 tiers",
+      "kind": "replace",
+      "anchor": "const healEvery=()=>difficulty==='extreme'?4:difficulty==='medium'?2:1;",
+      "line": 14697,
+      "before": "const healEvery=()=>difficulty==='extreme'?4:difficulty==='medium'?2:1;",
+      "after": "const healEvery=()=>nsDiffProfile().healEvery;",
+      "final_html_line": 14699,
+      "base_html_line": 14703
+    },
+    {
+      "label": "player trim bloom",
+      "kind": "replace",
+      "anchor": "emissiveIntensity:2.5,roughness:.28,metalness:.5",
+      "line": 13958,
+      "before": "emissiveIntensity:2.5,roughness:.28,metalness:.5",
+      "after": "emissiveIntensity:1.6,roughness:.28,metalness:.5",
+      "final_html_line": 13960,
+      "base_html_line": 13957
+    },
+    {
+      "label": "applyPalette trim emissive",
+      "kind": "replace",
+      "anchor": "M.trim.emissive.setHex(sk.e);M.trim.emissiveIntensity=2.6;",
+      "line": 14716,
+      "before": "M.trim.emissive.setHex(sk.e);M.trim.emissiveIntensity=2.6;",
+      "after": "M.trim.emissive.setHex(sk.e);M.trim.emissiveIntensity=1.7;",
+      "final_html_line": 14718,
+      "base_html_line": 14722
+    },
+    {
+      "label": "player glow pointlight",
+      "kind": "replace",
+      "anchor": "player.userData.glow.intensity=g.inv>0?16:7;",
+      "line": 18822,
+      "before": "player.userData.glow.intensity=g.inv>0?16:7;",
+      "after": "player.userData.glow.intensity=g.inv>0?8:3.5;",
+      "final_html_line": 18824,
+      "base_html_line": 18815
+    },
+    {
+      "label": "pillar ground ring dim",
+      "kind": "replace",
+      "anchor": "o.userData.ring.material.opacity=Math.max(.2,.7+.1*Math.sin(t*3+o.position.z));",
+      "line": 18758,
+      "before": "o.userData.ring.material.opacity=Math.max(.2,.7+.1*Math.sin(t*3+o.position.z));",
+      "after": "o.userData.ring.material.opacity=Math.max(.08,.16+.05*Math.sin(t*3+o.position.z));",
+      "final_html_line": 18760,
+      "base_html_line": 18751
+    },
+    {
+      "label": "halo outer glow soften",
+      "kind": "replace",
+      "anchor": "gGlow.addColorStop(0, 'rgba(255,26,64,0.44)');",
+      "line": 18584,
+      "before": "gGlow.addColorStop(0, 'rgba(255,26,64,0.44)');",
+      "after": "gGlow.addColorStop(0, 'rgba(255,26,64,0.34)');",
+      "final_html_line": 18586,
+      "base_html_line": 18577
+    },
+    {
+      "label": "halo dark rim stronger",
+      "kind": "replace",
+      "anchor": "  x.fillStyle = 'rgba(30,3,11,0.95)';\n  x.beginPath(); x.arc(cx, cy, 44, 0, Math.PI * 2); x.fill();",
+      "line": 18590,
+      "before": "  x.fillStyle = 'rgba(30,3,11,0.95)';\n  x.beginPath(); x.arc(cx, cy, 44, 0, Math.PI * 2); x.fill();",
+      "after": "  x.fillStyle = 'rgba(16,1,6,0.98)';\n  x.beginPath(); x.arc(cx, cy, 45.5, 0, Math.PI * 2); x.fill();",
+      "final_html_line": 18592,
+      "base_html_line": 18583
+    },
+    {
+      "label": "survival clearDynamicArena full state reset",
+      "kind": "replace",
+      "anchor": "\n    g.grace = 1.4;\n",
+      "line": 19911,
+      "before": "\n    g.grace = 1.4;\n",
+      "after": "\n    g.grace = 1.4;\n    /* NEW6 INTERNAL ONLY：固定场标记与完整玩家运动/翻滚/开火计时重置，保留 grace 出生无敌 */\n    g.fixedArena = true; g.freeze = 0; g.rollT = 0; g.rollCd = 0; g.fireT = 0;\n    g.rdx = 0; g.rdz = 0; g.pvx = 0; g.pvz = 0; g.roomTime = 0; g.deploySeq = 0;\n    try { if (player && player.userData) player.userData._ghostT = 0; } catch (e) {}\n",
+      "final_html_line": 20901,
+      "base_html_line": 19904
+    },
+    {
+      "label": "survival launch hitStop/acc hygiene",
+      "kind": "replace",
+      "anchor": "      clearInput();\n      paused = false;\n      renderHudBox(true);",
+      "line": 19989,
+      "before": "      clearInput();\n      paused = false;\n      renderHudBox(true);",
+      "after": "      clearInput();\n      try { hitStop = 0; acc = 0; } catch (e) {}\n      if (game) game.fixedArena = true;\n      paused = false;\n      renderHudBox(true);",
+      "final_html_line": 20979,
+      "base_html_line": 19978
+    },
+    {
+      "label": "survival return clears fixedArena flag",
+      "kind": "replace",
+      "anchor": "      H.running = false; H.ended = false; H.screen = 'idle';\n      hideBuiltinPanels();",
+      "line": 20354,
+      "before": "      H.running = false; H.ended = false; H.screen = 'idle';\n      hideBuiltinPanels();",
+      "after": "      H.running = false; H.ended = false; H.screen = 'idle';\n      try { if (typeof game !== 'undefined' && game) game.fixedArena = false; } catch (e) {}\n      hideBuiltinPanels();",
+      "final_html_line": 21344,
+      "base_html_line": 20341
+    },
+    {
+      "label": "paused modal z-index 30->65 (below #settings:70, above nsmenu/scrims/toast)",
+      "kind": "replace",
+      "anchor": "#paused{position:absolute;inset:0;z-index:30;",
+      "line": 174,
+      "before": "#paused{position:absolute;inset:0;z-index:30;",
+      "after": "#paused{position:absolute;inset:0;z-index:65;",
+      "final_html_line": 174,
+      "base_html_line": 173
+    },
+    {
+      "label": "visibilitychange pause uses b66SetPaused sync + clear reason hint (no unfair auto-resume)",
+      "kind": "replace",
+      "anchor": "document.addEventListener('visibilitychange',()=>{last=0;acc=0;perfLast=0;perfSamples.length=0;if(document.hidden){keys=",
+      "line": 19218,
+      "before": "document.addEventListener('visibilitychange',()=>{last=0;acc=0;perfLast=0;perfSamples.length=0;if(document.hidden){keys={};mouseDown=false;if(paused===false&&state==='play'){paused=true;$('paused').style.display='flex'}}});",
+      "after": "document.addEventListener('visibilitychange',()=>{last=0;acc=0;perfLast=0;perfSamples.length=0;if(document.hidden){keys={};mouseDown=false;if(paused===false&&state==='play'){window.__NS_VIS_PAUSE__=true;if(typeof b66SetPaused==='function')b66SetPaused(true);else{paused=true;$('paused').style.display='flex';}var pi=$('pinfo');if(pi)pi.textContent='已切出窗口或标签页 · 已自动安全暂停（进度保留，按 ESC 或点 ▶ RESUME 继续）';}}else if(window.__NS_VIS_PAUSE__&&paused&&state==='play'){$('paused').style.display='flex';}});",
+      "final_html_line": 19220,
+      "base_html_line": 19211
+    },
+    {
+      "label": "newRun 650ms introStart timer skips fixed survival arena",
+      "kind": "replace",
+      "anchor": "if(state==='play'&&game&&game.room===1&&!game.over&&!game.pvp)introStart();",
+      "line": 15064,
+      "before": "if(state==='play'&&game&&game.room===1&&!game.over&&!game.pvp)introStart();",
+      "after": "if(state==='play'&&game&&game.room===1&&!game.over&&!game.pvp&&!game.fixedArena)introStart();",
+      "final_html_line": 15066,
+      "base_html_line": 15070
+    },
+    {
+      "label": "add nsWarmMenuArt helper for async img.decode warm-up",
+      "kind": "replace",
+      "anchor": "  function renderScreen(opts) {\n    opts = opts || {};",
+      "line": 21757,
+      "before": "  function renderScreen(opts) {\n    opts = opts || {};",
+      "after": "  function nsWarmMenuArt() {\n    var imgs = view.querySelectorAll('.n6-mcard img');\n    for (var i = 0; i < imgs.length; i++) {\n      try { if (imgs[i].decode) imgs[i].decode().catch(function () {}); } catch (e) {}\n    }\n  }\n  function renderScreen(opts) {\n    opts = opts || {};",
+      "final_html_line": 22747,
+      "base_html_line": 21743
+    },
+    {
+      "label": "renderScreen warms card image decode on modes screen",
+      "kind": "replace",
+      "anchor": "    if (ui.screen === 'modes') syncCfgUI();",
+      "line": 21776,
+      "before": "    if (ui.screen === 'modes') syncCfgUI();",
+      "after": "    if (ui.screen === 'modes') { syncCfgUI(); nsWarmMenuArt(); }",
+      "final_html_line": 22766,
+      "base_html_line": 21756
+    },
+    {
+      "label": "INTERNAL ONLY meta & global flag in head",
+      "kind": "inject",
+      "anchor": "</head>",
+      "line": 2250,
+      "before": "</head>",
+      "after": "<meta name=\"ns-build-tag\" content=\"INTERNAL ONLY\">\n<script>window.__NS_INTERNAL__ = \"INTERNAL ONLY\";</script>\n</head>",
+      "final_html_line": 2250,
+      "base_html_line": 2249
+    },
+    {
+      "label": "INTERNAL ONLY DOM badge + 5 runtime modules injection",
+      "kind": "module_inject",
+      "anchor": "<div id=\"nsMenu\"",
+      "line": 19355,
+      "before": "<div id=\"nsMenu\"",
+      "modules": [
+        "gameplay_core.js",
+        "inst_render.js",
+        "obstacle_opt.js",
+        "env_player_opt.js",
+        "shader_warmup.js"
+      ],
+      "final_html_line": 20343,
+      "base_html_line": 19346
+    }
+  ]
+}

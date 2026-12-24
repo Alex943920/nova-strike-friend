@@ -1,0 +1,88 @@
+{
+  "htmlSha256": "6ac875ed6e758006b0150bfbd47c1c414a0e72f4afb7f9d52f971784b5387855",
+  "checks": [
+    {
+      "name": "S0 首次引导可跳过（混淆后 ob-skip 正常）",
+      "ok": true,
+      "info": {
+        "before": {
+          "onb": true,
+          "skip": true
+        },
+        "afterOnb": false
+      }
+    },
+    {
+      "name": "S1 混淆后启动到主菜单成功且无外部网络请求",
+      "ok": true,
+      "info": {
+        "state": "menu",
+        "screen": "main",
+        "externalRequests": [],
+        "title": "NOVA STRIKE",
+        "flags": {
+          "internal": "undefined",
+          "badge": false,
+          "survival": "object"
+        }
+      }
+    },
+    {
+      "name": "S2 模式选择页五卡正常渲染",
+      "ok": true,
+      "info": {
+        "cards": 5,
+        "screen": "modes"
+      }
+    },
+    {
+      "name": "S3 Campaign 真实部署进入战斗且模拟推进",
+      "ok": true,
+      "info": {
+        "state": "play",
+        "paused": false,
+        "hp": 11,
+        "room": 1,
+        "shots": 0,
+        "wep": "pulse"
+      }
+    },
+    {
+      "name": "S4 暂停/退出回到菜单",
+      "ok": true,
+      "info": {
+        "state": "menu"
+      }
+    },
+    {
+      "name": "S5 Survival 部署并正常推进模拟时间",
+      "ok": true,
+      "info": {
+        "res": {
+          "ok": true
+        },
+        "tA": 0.8000000000000008,
+        "tB": 1.7999999999999985
+      }
+    },
+    {
+      "name": "S6 存档读写（localStorage JSON）正常",
+      "ok": true,
+      "info": {
+        "music": 0.5,
+        "sfx": 0.5,
+        "amb": 0.5,
+        "shake": true
+      }
+    },
+    {
+      "name": "S7 全程无控制台错误",
+      "ok": true,
+      "info": []
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "pass": 8,
+  "fail": 0
+}

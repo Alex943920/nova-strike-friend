@@ -1,0 +1,837 @@
+/* =====================================================================
+   NOVA STRIKE B67 — NEW6 主菜单易用性重制 · 样式表（整体替换 nsmCss）
+   作用域全部限定在 #nsMenu 与 body.nsm-on #menu 内；不触碰任何游戏内 HUD 样式。
+   层级：#menu(20) < #panel OUTPOST(25) < #nsMenu(36) < #settings(70)
+   ===================================================================== */
+#nsMenu {
+  --bg-black: #04070c;
+  --bg-graphite: #0c131d;
+  --bg-navy: #0a1828;
+  --glass: rgba(10, 18, 29, 0.84);
+  --glass-solid: #0c1522;
+  --ink: #edf5fc;
+  --ink-cn: #f3f8fd;
+  --dim: #a7bfd4;
+  --mute: #7894ac;
+  --line: rgba(148, 192, 230, 0.16);
+  --line-hi: rgba(152, 206, 245, 0.34);
+  --cyan: #38d9ff;
+  --cyan2: #1a9dff;
+  --acc: #38d9ff;
+  --acc2: #1a9dff;
+  --font-cn: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Helvetica Neue", Arial, sans-serif;
+  --font-en: "Helvetica Neue", Arial, sans-serif;
+  --font-num: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  position: fixed;
+  inset: 0;
+  z-index: 36;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  color: var(--ink);
+  font-family: var(--font-cn);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+  background:
+    linear-gradient(90deg, rgba(3, 7, 13, 0.90) 0%, rgba(3, 8, 15, 0.80) 38%, rgba(4, 10, 20, 0.58) 68%, rgba(3, 8, 16, 0.74) 100%);
+}
+#nsMenu *, #nsMenu *::before, #nsMenu *::after { box-sizing: border-box; }
+#nsMenu button { font-family: inherit; cursor: pointer; color: inherit; }
+#nsMenu button:disabled { cursor: not-allowed; }
+#nsMenu h1, #nsMenu h2, #nsMenu h3, #nsMenu p, #nsMenu dl, #nsMenu dd { margin: 0; }
+#nsMenu.nsm-hidden { display: none !important; }
+#nsMenu svg.n6-svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: inline-block; vertical-align: middle; }
+#nsMenu .n6-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* 隐藏底层原生菜单但保留其 DOM 状态（所有进出菜单路径仍走原生状态机） */
+body.nsm-on #menu { visibility: hidden !important; pointer-events: none !important; }
+
+/* 键盘焦点可见环 */
+#nsMenu button:focus-visible, #nsMenu summary:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+/* ---------------- 背景环境氛围（克制的网格 / 光束 / 尘埃 / 暗角） ---------------- */
+#nsMenu .n6-bg { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+#nsMenu .n6-bg-grid {
+  position: absolute; inset: 0; opacity: 0.16;
+  background-image:
+    linear-gradient(rgba(110, 180, 230, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(110, 180, 230, 0.08) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000 20%, transparent 100%);
+  mask-image: radial-gradient(70% 70% at 50% 50%, #000 20%, transparent 100%);
+}
+#nsMenu .n6-bg-beam {
+  position: absolute; width: 62vw; height: 62vw; right: -12vw; top: -22vw; border-radius: 50%;
+  background: radial-gradient(circle, rgba(40, 155, 255, 0.11) 0%, rgba(40, 155, 255, 0.03) 45%, transparent 70%);
+}
+#nsMenu #n6Fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+#nsMenu .n6-bg-scan {
+  position: absolute; inset: 0; opacity: 0.05;
+  background: repeating-linear-gradient(180deg, transparent 0, transparent 3px, rgba(170, 220, 255, 0.5) 3px, rgba(170, 220, 255, 0.5) 4px);
+}
+#nsMenu .n6-bg-vig {
+  position: absolute; inset: 0;
+  background: radial-gradient(120% 100% at 50% 46%, transparent 54%, rgba(1, 4, 9, 0.62) 100%);
+}
+
+/* ---------------- 主视图容器与底栏 ---------------- */
+#nsMenu .n6-view { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#nsMenu .n6-foot {
+  position: relative; z-index: 2; flex: 0 0 auto; height: 36px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 34px; border-top: 1px solid rgba(140, 185, 225, 0.10);
+  background: rgba(4, 9, 16, 0.55); color: var(--mute); font-size: 11px;
+}
+#nsMenu .n6-hints { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+#nsMenu .n6-hint { display: inline-flex; align-items: center; gap: 6px; }
+#nsMenu kbd {
+  display: inline-block; min-width: 20px; padding: 1px 6px; text-align: center;
+  font-family: var(--font-num); font-size: 10.5px; color: #cbe3f5;
+  background: rgba(16, 28, 42, 0.9); border: 1px solid rgba(150, 195, 235, 0.26); border-bottom-width: 2px; border-radius: 4px;
+}
+#nsMenu .n6-foot-r { font-family: var(--font-en); letter-spacing: 0.14em; font-size: 10px; opacity: 0.75; }
+
+/* 进入动画 260–300ms */
+@keyframes n6Enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+#nsMenu .is-enter { animation: n6Enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* =====================================================================
+   第一步：MAIN MENU（极简主菜单）
+   ===================================================================== */
+#nsMenu .n6-main {
+  flex: 1; min-height: 0; width: 100%; max-width: 1400px; margin: 0 auto;
+  padding: 34px 64px 40px;
+  display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(340px, 410px);
+  align-items: center; gap: 56px; overflow-y: auto;
+}
+#nsMenu .n6-hero { max-width: 680px; }
+#nsMenu .n6-hero-tag {
+  display: inline-flex; align-items: center; gap: 9px; margin-bottom: 18px;
+  font-size: 13px; font-weight: 600; letter-spacing: 0.16em; color: #9fdcff;
+}
+#nsMenu .n6-hero-tag i { width: 22px; height: 2px; background: var(--cyan); box-shadow: 0 0 10px rgba(56, 217, 255, 0.6); }
+#nsMenu .n6-wm {
+  display: flex; flex-direction: column; align-items: flex-start;
+  font-family: var(--font-en); font-weight: 900; font-style: italic;
+  line-height: 0.88; letter-spacing: -0.025em; user-select: none;
+  font-size: clamp(68px, 8.2vw, 118px); margin: 4px 0 26px;
+}
+#nsMenu .n6-wm-a {
+  color: #f6fbff;
+  text-shadow: 0 4px 26px rgba(0, 0, 0, 0.55), 0 0 42px rgba(150, 220, 255, 0.12);
+}
+#nsMenu .n6-wm-b {
+  position: relative;
+  background: linear-gradient(180deg, #9cf0ff 0%, #38c9ff 46%, #1778ff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 6px 24px rgba(25, 150, 255, 0.30));
+}
+#nsMenu .n6-wm-b i {
+  position: absolute; right: -22px; top: 24%; width: 20px; height: 34px;
+  border-top: 2px solid rgba(56, 217, 255, 0.85); border-right: 2px solid rgba(56, 217, 255, 0.85);
+  transform: skewX(-12deg); opacity: 0.8;
+}
+#nsMenu .n6-tagline {
+  font-size: 18px; line-height: 1.65; color: #d4e6f5; font-weight: 400;
+  max-width: 660px; letter-spacing: 0.02em; margin-bottom: 34px;
+}
+#nsMenu .n6-cta-wrap { display: inline-block; filter: drop-shadow(0 14px 34px rgba(22, 168, 255, 0.28)); }
+#nsMenu .n6-cta {
+  position: relative; display: flex; align-items: center; gap: 18px;
+  min-width: 360px; height: 92px; padding: 0 30px;
+  border: 0; text-align: left; color: #032338 !important;
+  background: linear-gradient(120deg, #8df3ff 0%, #3ed2ff 48%, #21a8ff 100%);
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+  transition: transform 0.12s ease, filter 0.16s ease;
+}
+#nsMenu .n6-cta::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.42) 50%, transparent 100%);
+  transform: translateX(-120%); transition: transform 0.45s ease;
+}
+#nsMenu .n6-cta:hover::after { transform: translateX(120%); }
+#nsMenu .n6-cta:hover { filter: brightness(1.06); transform: translateY(-2px); }
+#nsMenu .n6-cta:active { transform: translateY(1px) scale(0.99); transition-duration: 0.1s; }
+#nsMenu .n6-cta-play {
+  display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 44px; height: 44px; border-radius: 50%; font-size: 15px; padding-left: 3px;
+  color: #e8fbff; background: rgba(3, 35, 56, 0.88);
+}
+#nsMenu .n6-cta-tx { display: flex; flex-direction: column; gap: 2px; }
+#nsMenu .n6-cta-tx b { font-size: 29px; font-weight: 800; letter-spacing: 0.06em; line-height: 1.15; color: #032338; }
+#nsMenu .n6-cta-tx small { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; color: rgba(3, 35, 56, 0.78); }
+#nsMenu .n6-cta-arr { margin-left: auto; font-size: 28px; font-weight: 700; }
+#nsMenu .n6-hero-hint { margin-top: 18px; font-size: 13px; color: var(--dim); letter-spacing: 0.02em; }
+#nsMenu .n6-hero-hint b { color: #bfe9ff; font-weight: 600; }
+
+/* 右侧 4 个功能入口：纯中文主标签，无编号、无英文状态词 */
+#nsMenu .n6-nav {
+  display: flex; flex-direction: column; gap: 12px; padding: 18px;
+  background: rgba(8, 16, 27, 0.72); border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+}
+#nsMenu .n6-nav-btn {
+  position: relative; display: flex; align-items: center; gap: 16px;
+  width: 100%; min-height: 78px; padding: 14px 18px; text-align: left;
+  background: rgba(16, 28, 44, 0.62); border: 1px solid rgba(145, 192, 232, 0.14);
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+#nsMenu .n6-nav-btn::before {
+  content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px;
+  background: var(--cyan); opacity: 0; transition: opacity 0.16s ease;
+}
+#nsMenu .n6-nav-btn:hover, #nsMenu .n6-nav-btn:focus-visible {
+  background: rgba(26, 50, 76, 0.78); border-color: rgba(86, 210, 255, 0.46); transform: translateX(-3px);
+}
+#nsMenu .n6-nav-btn:hover::before, #nsMenu .n6-nav-btn:focus-visible::before { opacity: 1; }
+#nsMenu .n6-nav-btn:active { transform: translateX(-1px) scale(0.99); transition-duration: 0.1s; }
+#nsMenu .n6-nav-ic {
+  flex: 0 0 auto; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(100, 195, 245, 0.28); background: rgba(20, 44, 68, 0.55); color: #6fe3ff; font-size: 21px;
+}
+#nsMenu .n6-nav-tx { display: flex; flex-direction: column; gap: 3px; }
+#nsMenu .n6-nav-tx b { font-size: 19px; font-weight: 700; color: var(--ink-cn); letter-spacing: 0.06em; }
+#nsMenu .n6-nav-tx small { font-size: 12.5px; color: var(--dim); letter-spacing: 0.02em; }
+#nsMenu .n6-nav-arr { margin-left: auto; font-size: 24px; color: var(--mute); transition: color 0.16s ease, transform 0.16s ease; }
+#nsMenu .n6-nav-btn:hover .n6-nav-arr { color: var(--cyan); transform: translateX(2px); }
+
+/* =====================================================================
+   第二步：模式选择 + 内联简易部署配置（桌面右侧 / 移动下方抽屉）
+   ===================================================================== */
+#nsMenu .n6-modes { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#nsMenu .n6-mhead {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 18px;
+  padding: 14px 30px 12px;
+}
+#nsMenu .n6-back {
+  display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto;
+  min-height: 42px; padding: 0 18px; font-size: 15px; font-weight: 700; letter-spacing: 0.04em;
+  color: #d9efff !important; background: rgba(16, 30, 48, 0.85); border: 1px solid rgba(120, 190, 235, 0.32);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+#nsMenu .n6-back:hover { background: rgba(28, 58, 88, 0.9); border-color: var(--cyan); }
+#nsMenu .n6-back small { font-size: 11px; font-weight: 400; color: var(--mute); margin-left: 2px; }
+#nsMenu .n6-mhead-t { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+#nsMenu .n6-mhead-t h2 { font-size: 23px; font-weight: 800; letter-spacing: 0.06em; color: var(--ink-cn); white-space: nowrap; }
+#nsMenu .n6-mhead-t p { font-size: 13px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nsMenu .n6-mhead-r { margin-left: auto; font-size: 12.5px; color: var(--dim); flex: 0 0 auto; }
+#nsMenu .n6-mhead-r b { color: #bfeaff; font-weight: 600; }
+
+/* 模式主体 */
+#nsMenu .n6-mbody { flex: 1; min-height: 0; position: relative; }
+
+/* --- A. 未选模式浏览态（桌面大插画卡片） --- */
+#nsMenu .n6-mbody[data-mhas="0"] { overflow-y: auto; padding: 2px 30px 22px; }
+#nsMenu .n6-mgroup { margin-bottom: 18px; }
+#nsMenu .n6-ghead { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
+#nsMenu .n6-ghead h3 { font-family: var(--font-en); font-size: 12px; font-weight: 700; letter-spacing: 0.2em; color: #8adfff; }
+#nsMenu .n6-ghead span { font-size: 14px; font-weight: 600; color: #c9dff0; letter-spacing: 0.08em; }
+#nsMenu .n6-ghead i { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(120, 195, 245, 0.28), rgba(120, 195, 245, 0.03)); }
+
+#nsMenu .n6-mbody[data-mhas="0"] .n6-mcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+#nsMenu .n6-mcard {
+  position: relative; display: flex; overflow: hidden; text-align: left;
+  background: rgba(12, 22, 36, 0.92); border: 1px solid rgba(140, 188, 228, 0.20);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  transition: border-color 0.17s ease, transform 0.17s ease, box-shadow 0.17s ease, background 0.17s ease;
+}
+#nsMenu .n6-mbody[data-mhas="0"] .n6-mcard {
+  flex-direction: column; align-items: stretch; height: 248px; padding: 0;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+}
+#nsMenu .n6-mcard:hover {
+  border-color: var(--acc); transform: translateY(-3px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 22px -8px var(--acc);
+}
+#nsMenu .n6-mcard:active { transform: translateY(0) scale(0.992); transition-duration: 0.1s; }
+#nsMenu .n6-mcard-art { position: relative; display: block; overflow: hidden; background: #091320; flex: 0 0 auto; }
+#nsMenu .n6-mbody[data-mhas="0"] .n6-mcard-art { width: 100%; height: 124px; }
+#nsMenu .n6-mcard-art img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  filter: saturate(1.06) contrast(1.04);
+  transition: transform 0.35s ease;
+}
+#nsMenu .n6-mcard:hover .n6-mcard-art img { transform: scale(1.045); }
+#nsMenu .n6-mcard-shade {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgba(6, 14, 24, 0.06) 0%, rgba(6, 14, 24, 0.10) 58%, rgba(12, 22, 36, 0.96) 100%),
+    linear-gradient(90deg, color-mix(in srgb, var(--acc) 18%, transparent), transparent 60%);
+}
+#nsMenu .n6-mcard-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+#nsMenu .n6-mbody[data-mhas="0"] .n6-mcard-body { padding: 10px 18px 0; }
+#nsMenu .n6-mcard-names { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+#nsMenu .n6-mcard-names b { font-size: 21px; font-weight: 800; color: var(--ink-cn); letter-spacing: 0.05em; }
+#nsMenu .n6-mcard-names em { font-family: var(--font-en); font-style: normal; font-size: 11.5px; font-weight: 700; letter-spacing: 0.16em; color: var(--acc); }
+#nsMenu .n6-mcard-desc {
+  font-size: 13px; color: #b7cde0; line-height: 1.45;
+  overflow: hidden; text-overflow: ellipsis;
+}
+#nsMenu .n6-mbody[data-mhas="0"] .n6-mcard-desc { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+#nsMenu .n6-mcard-tags { display: flex; gap: 7px; margin-top: auto; padding-top: 2px; flex-wrap: wrap; }
+#nsMenu .n6-mcard-tags i {
+  font-style: normal; font-size: 11px; color: #9ec4de; padding: 2px 8px;
+  border: 1px solid rgba(135, 188, 228, 0.22); background: rgba(18, 34, 52, 0.55); border-radius: 2px;
+}
+#nsMenu .n6-mcard-go {
+  display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto;
+  font-size: 13px; font-weight: 700; color: var(--acc);
+}
+#nsMenu .n6-mbody[data-mhas="0"] .n6-mcard-go { position: absolute; right: 16px; top: 135px; }
+#nsMenu .n6-mcard-go b { font-size: 18px; font-weight: 600; }
+#nsMenu .n6-mcard-check {
+  position: absolute; right: 12px; top: 10px; z-index: 3;
+  display: none; align-items: center; justify-content: center;
+  width: 24px; height: 24px; font-size: 13px; font-weight: 900; color: #04141f; background: var(--acc);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+
+/* --- 选中态 / 桌面工作区布局 --- */
+#nsMenu .n6-mbody[data-mhas="1"] {
+  display: grid; grid-template-columns: 356px minmax(0, 1fr); gap: 20px;
+  padding: 2px 28px 16px; overflow: hidden;
+}
+#nsMenu .n6-mbody[data-mhas="1"] .n6-modes-col { overflow-y: auto; min-height: 0; padding-right: 4px; scrollbar-width: thin; }
+#nsMenu .n6-mbody[data-mhas="1"] .n6-mgroup { margin-bottom: 14px; }
+#nsMenu .n6-mbody[data-mhas="1"] .n6-mcards { display: flex; flex-direction: column; gap: 8px; }
+#nsMenu .n6-mbody[data-mhas="1"] .n6-mcard {
+  flex-direction: row; align-items: center; gap: 12px; min-height: 90px; height: 90px; padding: 8px 14px 8px 8px;
+}
+#nsMenu .n6-mbody[data-mhas="1"] .n6-mcard-art { width: 112px; height: 72px; }
+#nsMenu .n6-mbody[data-mhas="1"] .n6-mcard-body { gap: 3px; padding-right: 22px; }
+#nsMenu .n6-mbody[data-mhas="1"] .n6-mcard-names b { font-size: 17px; }
+#nsMenu .n6-mbody[data-mhas="1"] .n6-mcard-names em { font-size: 10px; letter-spacing: 0.12em; }
+#nsMenu .n6-mbody[data-mhas="1"] .n6-mcard-desc { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 11.5px; line-height: 1.35; }
+#nsMenu .n6-mbody[data-mhas="1"] .n6-mcard-tags, #nsMenu .n6-mbody[data-mhas="1"] .n6-go-txt { display: none; }
+#nsMenu .n6-mbody[data-mhas="1"] .n6-mcard-go { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
+#nsMenu .n6-mbody[data-mhas="1"] .n6-mcard.is-sel .n6-mcard-go { display: none; }
+#nsMenu .n6-mcard.is-sel {
+  border-color: var(--acc); background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 14%, #0c1624), rgba(12, 24, 38, 0.95));
+  box-shadow: inset 3px 0 0 var(--acc), 0 0 24px -10px var(--acc);
+  transform: none;
+}
+#nsMenu .n6-mcard.is-sel .n6-mcard-check { display: flex; }
+
+#nsMenu .n6-scrim { display: none; }
+
+/* ---------------- 右侧配置面板（桌面） ---------------- */
+#nsMenu .n6-cfg-col {
+  display: none; flex-direction: column; min-height: 0; overflow: hidden;
+  background: rgba(10, 19, 32, 0.94); border: 1px solid rgba(145, 196, 238, 0.24);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+}
+#nsMenu .n6-mbody[data-mhas="1"] .n6-cfg-col { display: flex; animation: n6CfgIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes n6CfgIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+
+#nsMenu .n6-cfg { display: flex; flex-direction: column; min-height: 0; height: 100%; position: relative; }
+#nsMenu .n6-cfg::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, var(--acc), transparent 85%); z-index: 2; }
+#nsMenu .n6-cfg-top { flex: 0 0 auto; padding: 16px 24px 12px; border-bottom: 1px solid rgba(145, 190, 230, 0.14); }
+#nsMenu .n6-cfg-handle { display: none; }
+#nsMenu .n6-cfg-hrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#nsMenu .n6-cfg-title { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+#nsMenu .n6-cfg-title b { font-size: 24px; font-weight: 800; color: var(--ink-cn); letter-spacing: 0.05em; }
+#nsMenu .n6-cfg-title span { font-family: var(--font-en); font-size: 12px; font-weight: 700; letter-spacing: 0.2em; color: var(--acc); }
+#nsMenu .n6-cfg-sub { margin-top: 5px; font-size: 13px; color: var(--dim); }
+#nsMenu .n6-cfg-close {
+  flex: 0 0 auto; min-height: 36px; padding: 0 14px; font-size: 13px; font-weight: 600;
+  color: #cde6f8 !important; background: rgba(22, 38, 58, 0.8); border: 1px solid rgba(135, 185, 225, 0.26); border-radius: 3px;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+#nsMenu .n6-cfg-close:hover { background: rgba(36, 66, 96, 0.9); border-color: var(--acc); }
+
+#nsMenu .n6-cfg-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 18px; scrollbar-width: thin; }
+
+/* 模式基准说明小条（非难民营错提示，简洁 1 行） */
+#nsMenu .n6-note-bar {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 8px 12px;
+  font-size: 12.5px; color: #a8c6de; background: rgba(20, 38, 58, 0.5); border-left: 3px solid var(--acc);
+}
+#nsMenu .n6-note-bar b { color: #e2f3ff; font-weight: 600; }
+
+/* 选项组 */
+#nsMenu .n6-grp { margin-bottom: 18px; }
+#nsMenu .n6-grp-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+#nsMenu .n6-grp-lbl { font-size: 15px; font-weight: 700; color: var(--ink-cn); letter-spacing: 0.04em; }
+#nsMenu .n6-grp-lbl small { margin-left: 8px; font-size: 11.5px; font-weight: 400; color: var(--mute); letter-spacing: 0; }
+#nsMenu .n6-grp-val { font-size: 12.5px; font-weight: 600; color: var(--acc); }
+#nsMenu .n6-seg { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#nsMenu .n6-seg--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#nsMenu .n6-opt {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-height: 50px; padding: 8px 10px; text-align: center;
+  background: rgba(20, 33, 50, 0.78); border: 1px solid rgba(135, 184, 224, 0.22); border-radius: 3px;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+#nsMenu .n6-opt b { font-size: 15px; font-weight: 700; color: #dcebf8; letter-spacing: 0.04em; }
+#nsMenu .n6-opt small { font-size: 11px; color: var(--mute); letter-spacing: 0.06em; }
+#nsMenu .n6-opt:hover { border-color: color-mix(in srgb, var(--acc) 60%, transparent); background: rgba(28, 48, 72, 0.88); }
+#nsMenu .n6-opt:active { transform: scale(0.985); }
+#nsMenu .n6-opt.is-on {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 28%, #0e1c2c), color-mix(in srgb, var(--acc) 16%, #0c1725));
+  border-color: var(--acc);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent), 0 0 16px -8px var(--acc);
+}
+#nsMenu .n6-opt.is-on b { color: #ffffff; }
+#nsMenu .n6-opt.is-on small { color: color-mix(in srgb, var(--acc) 85%, #ffffff); }
+#nsMenu .n6-grp-note { margin-top: 7px; font-size: 12.5px; color: var(--dim); line-height: 1.45; }
+
+/* Co-op 队伍三选一富卡片：清楚区分本地双人 / AI STANDARD / AI OVERKILL */
+#nsMenu .n6-teamgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#nsMenu .n6-team {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+  min-height: 94px; padding: 12px 13px;
+  background: rgba(20, 33, 50, 0.78); border: 1px solid rgba(135, 184, 224, 0.22); border-radius: 3px;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+#nsMenu .n6-team:hover { border-color: rgba(47, 230, 166, 0.6); background: rgba(24, 44, 60, 0.9); }
+#nsMenu .n6-team b { font-size: 15px; font-weight: 800; color: var(--ink-cn); }
+#nsMenu .n6-team em { font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; color: var(--acc); font-family: var(--font-en); }
+#nsMenu .n6-team small { font-size: 12px; line-height: 1.4; color: var(--dim); }
+#nsMenu .n6-team.is-on {
+  border-color: var(--acc); background: rgba(20, 64, 54, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(47, 230, 166, 0.4), 0 0 18px -10px var(--acc);
+}
+#nsMenu .n6-team.is-on small { color: #d5f7ec; }
+
+/* Versus 双方操作提示 */
+#nsMenu .n6-vs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+#nsMenu .n6-vs-card { padding: 14px 16px; background: rgba(18, 30, 46, 0.78); border: 1px solid rgba(135, 184, 224, 0.2); border-top: 3px solid #36d6ff; }
+#nsMenu .n6-vs-card--p2 { border-top-color: #ff7a3d; }
+#nsMenu .n6-vs-card h4 { margin: 0 0 8px; font-size: 16px; font-weight: 800; color: #f0f8ff; }
+#nsMenu .n6-vs-card p { font-size: 12.5px; color: var(--dim); line-height: 2.05; }
+
+/* ---------------- 生存 8 选 3 武器卡片与三槽位 ---------------- */
+#nsMenu .n6-lo-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+#nsMenu .n6-lo-tools { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+#nsMenu .n6-lo-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+#nsMenu .n6-lo-title b { font-size: 16px; font-weight: 800; color: var(--ink-cn); }
+#nsMenu .n6-lo-title small { font-size: 12px; color: var(--mute); }
+#nsMenu .n6-lo-count {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 12px; border-radius: 20px;
+  font-size: 13px; font-weight: 700; color: #ffcf9e; background: rgba(255, 90, 46, 0.14); border: 1px solid rgba(255, 110, 60, 0.35);
+}
+#nsMenu .n6-lo-count b { font-family: var(--font-num); font-size: 15px; }
+#nsMenu .n6-lo-count.is-ok { color: #9dffd6; background: rgba(47, 230, 166, 0.13); border-color: rgba(47, 230, 166, 0.42); }
+
+#nsMenu .n6-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+#nsMenu .n6-slot {
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: 72px; padding: 8px 12px;
+  background: rgba(14, 24, 38, 0.85); border: 1px dashed rgba(140, 185, 225, 0.28); border-radius: 4px; text-align: left;
+}
+#nsMenu .n6-slot.is-full {
+  border-style: solid; border-color: color-mix(in srgb, var(--wc, #38d9ff) 65%, transparent);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--wc, #38d9ff) 16%, #0e1a28), rgba(14, 24, 38, 0.92));
+}
+button.n6-slot:hover { border-color: var(--wc, var(--acc)); }
+#nsMenu .n6-slot-n {
+  position: absolute; left: 8px; top: 5px; font-family: var(--font-num); font-size: 10px; font-weight: 700; color: var(--mute);
+}
+#nsMenu .n6-slot-ic { flex: 0 0 44px; width: 44px; height: 44px; margin-top: 8px; display: flex; align-items: center; justify-content: center; }
+#nsMenu .n6-slot-ic svg { width: 44px; height: 44px; }
+#nsMenu .n6-slot-tx { display: flex; flex-direction: column; min-width: 0; margin-top: 6px; }
+#nsMenu .n6-slot-tx b { font-size: 12.5px; font-weight: 800; color: #f2f8fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nsMenu .n6-slot-tx small { font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nsMenu .n6-slot-empty { margin: auto; padding-top: 8px; font-size: 12.5px; color: var(--mute); }
+
+#nsMenu .n6-wgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+#nsMenu .n6-wcard {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center;
+  padding: 11px 8px 9px; min-height: 128px;
+  background: rgba(18, 30, 46, 0.82); border: 1px solid rgba(135, 184, 224, 0.20); border-radius: 4px;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.14s ease;
+}
+#nsMenu .n6-wcard:hover { background: rgba(28, 44, 66, 0.9); border-color: var(--wc); transform: translateY(-2px); }
+#nsMenu .n6-wcard:active { transform: scale(0.98); transition-duration: 0.1s; }
+#nsMenu .n6-wcard-ic { width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; margin-bottom: 2px; }
+#nsMenu .n6-wcard-ic svg { width: 46px; height: 46px; }
+#nsMenu .n6-wcard-tx { display: flex; flex-direction: column; gap: 1px; width: 100%; }
+#nsMenu .n6-wcard-tx b { font-family: var(--font-en); font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em; color: #eef6ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nsMenu .n6-wcard-tx small { font-size: 11.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nsMenu .n6-wcard-ord {
+  position: absolute; right: 7px; top: 7px; min-width: 22px; height: 22px; padding: 0 5px;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  font-family: var(--font-num); font-size: 12px; font-weight: 800; color: #05121c;
+  background: var(--wc, var(--acc)); box-shadow: 0 0 12px color-mix(in srgb, var(--wc, var(--acc)) 65%, transparent);
+}
+#nsMenu .n6-wcard-ord:empty { display: none; }
+#nsMenu .n6-wcard.is-on {
+  border-color: var(--wc); background: linear-gradient(180deg, color-mix(in srgb, var(--wc) 22%, #101c2b), rgba(15, 25, 38, 0.96));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wc) 50%, transparent), 0 6px 20px -8px var(--wc);
+}
+#nsMenu .n6-wcard.is-on .n6-wcard-tx small { color: #e4f4ff; }
+
+#nsMenu .n6-loadctl { display: flex; align-items: center; gap: 8px; margin: 12px 0 18px; flex-wrap: wrap; }
+#nsMenu .n6-mini {
+  min-height: 36px; padding: 0 14px; font-size: 12.5px; font-weight: 600;
+  color: #d2e8f8 !important; background: rgba(22, 38, 56, 0.85); border: 1px solid rgba(135, 185, 225, 0.28); border-radius: 3px;
+}
+#nsMenu .n6-mini:hover { border-color: var(--acc); background: rgba(32, 56, 82, 0.92); }
+#nsMenu .n6-loadtip { font-size: 12px; color: var(--mute); margin-left: auto; }
+
+#nsMenu .n6-surv-rec {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 12px; margin-bottom: 4px; font-size: 12.5px; color: var(--dim);
+  background: rgba(255, 90, 46, 0.07); border: 1px solid rgba(255, 120, 70, 0.2); border-radius: 3px;
+}
+#nsMenu .n6-surv-rec b { color: #ffc9a3; font-family: var(--font-num); font-size: 14px; }
+
+/* 折叠规则说明（原生 details/summary，键盘/触屏/读屏原生可用） */
+#nsMenu .n6-details { margin-top: 6px; border: 1px solid rgba(135, 184, 224, 0.18); background: rgba(14, 24, 38, 0.55); border-radius: 3px; }
+#nsMenu .n6-details summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+  min-height: 46px; padding: 10px 14px; font-size: 13.5px; font-weight: 600; color: #cfe7fa;
+  -webkit-user-select: none; user-select: none;
+}
+#nsMenu .n6-details summary::-webkit-details-marker { display: none; }
+#nsMenu .n6-details summary::after { content: "展开"; font-size: 11.5px; font-weight: 400; color: var(--mute); }
+#nsMenu .n6-details[open] summary::after { content: "收起"; }
+#nsMenu .n6-details summary:hover { background: rgba(28, 48, 72, 0.4); }
+#nsMenu .n6-rules-body { padding: 2px 16px 14px; border-top: 1px solid rgba(135, 184, 224, 0.12); }
+#nsMenu .n6-rules-body p { font-size: 12.5px; color: #bdd3e6; line-height: 1.65; margin-top: 9px; }
+#nsMenu .n6-rules-body ul { margin: 8px 0 0; padding-left: 18px; color: #b9d0e2; font-size: 12.5px; line-height: 1.8; }
+
+/* 配置面板底部固定操作条 */
+#nsMenu .n6-cfg-foot {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 13px 24px; border-top: 1px solid rgba(145, 190, 230, 0.18); background: rgba(9, 17, 28, 0.97);
+}
+#nsMenu .n6-cfg-sum { font-size: 12.5px; color: var(--dim); line-height: 1.45; min-width: 0; }
+#nsMenu .n6-cfg-sum b { color: #dcefff; font-weight: 600; }
+#nsMenu .n6-go {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-width: 228px; min-height: 58px; padding: 10px 24px; text-align: center;
+  color: #042033 !important; border: 0;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--acc) 88%, #ffffff), var(--acc));
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+#nsMenu .n6-go:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+#nsMenu .n6-go:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+#nsMenu .n6-go b { display: block; font-size: 19px; font-weight: 800; letter-spacing: 0.05em; color: #042033; line-height: 1.2; }
+#nsMenu .n6-go small { display: block; font-size: 11.5px; font-weight: 600; color: rgba(4, 32, 51, 0.78); margin-top: 1px; }
+#nsMenu .n6-go:disabled, #nsMenu .n6-go.is-disabled {
+  background: rgba(34, 48, 64, 0.92) !important; color: #8da3b8 !important;
+  box-shadow: none; cursor: not-allowed; filter: none; transform: none;
+}
+#nsMenu .n6-go:disabled b { color: #9fb2c4; font-size: 16px; }
+#nsMenu .n6-go:disabled small { color: #6e859c; }
+
+/* =====================================================================
+   战绩（RECORDS）与 操作说明（CONTROLS）独立页面：承接所有移出主菜单的统计
+   ===================================================================== */
+#nsMenu .n6-sub { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#nsMenu .n6-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 34px 28px; max-width: 1360px; width: 100%; margin: 0 auto; scrollbar-width: thin; }
+#nsMenu .n6-sec { margin-bottom: 22px; }
+#nsMenu .n6-sec-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; font-size: 16px; font-weight: 700; color: #d8ecfb; }
+#nsMenu .n6-sec-h span { flex: 1; height: 1px; align-self: center; background: rgba(130, 185, 228, 0.16); }
+#nsMenu .n6-statgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#nsMenu .n6-statgrid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#nsMenu .n6-stat { padding: 14px 16px; background: rgba(14, 25, 40, 0.86); border: 1px solid rgba(135, 184, 224, 0.18); border-radius: 3px; display: flex; flex-direction: column; gap: 4px; }
+#nsMenu .n6-stat-k { font-size: 12.5px; color: var(--dim); font-weight: 600; }
+#nsMenu .n6-stat-v { font-family: var(--font-en); font-size: 25px; font-weight: 800; color: #f2f9ff; }
+#nsMenu .n6-stat-v small { font-size: 14px; color: var(--mute); font-weight: 500; }
+#nsMenu .n6-stat small { font-size: 11.5px; color: var(--mute); }
+#nsMenu .n6-stat.is-gold .n6-stat-v { color: #ffd35c; }
+
+#nsMenu .n6-reclist { display: flex; flex-direction: column; gap: 8px; }
+#nsMenu .n6-recrow { display: grid; grid-template-columns: 8px 200px 170px minmax(0, 1fr); align-items: center; gap: 14px; padding: 11px 16px; background: rgba(14, 25, 40, 0.82); border: 1px solid rgba(135, 184, 224, 0.15); }
+#nsMenu .n6-recdot { width: 8px; height: 8px; background: var(--acc); }
+#nsMenu .n6-recname b { font-size: 15px; font-weight: 700; color: #edf6ff; margin-right: 8px; }
+#nsMenu .n6-recname em { font-style: normal; font-size: 11px; color: var(--mute); font-family: var(--font-en); letter-spacing: 0.08em; }
+#nsMenu .n6-recval { font-size: 16px; font-weight: 800; color: #e9f6ff; font-family: var(--font-en); }
+#nsMenu .n6-recval.is-empty { color: var(--mute); }
+#nsMenu .n6-recsub { font-size: 12px; color: var(--dim); }
+
+#nsMenu .n6-survtable { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#nsMenu .n6-survcol { padding: 14px 16px; background: rgba(14, 25, 40, 0.85); border: 1px solid rgba(255, 110, 60, 0.18); display: flex; flex-direction: column; gap: 4px; }
+#nsMenu .n6-survcol .n6-surv-d { font-size: 12px; font-weight: 700; color: #ff9b6e; letter-spacing: 0.1em; }
+#nsMenu .n6-survcol b { font-size: 26px; font-family: var(--font-num); color: #fff3ea; }
+#nsMenu .n6-survcol small { font-size: 12px; color: var(--dim); }
+#nsMenu .n6-surv-lo { font-size: 11.5px; color: var(--mute); margin-top: 2px; }
+
+#nsMenu .n6-achgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#nsMenu .n6-ach { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: rgba(14, 24, 38, 0.72); border: 1px solid rgba(135, 184, 224, 0.13); opacity: 0.68; }
+#nsMenu .n6-ach.is-got { opacity: 1; border-color: rgba(255, 211, 92, 0.4); background: rgba(36, 30, 16, 0.5); }
+#nsMenu .n6-ach-ic { font-size: 22px; color: #ffd35c; }
+#nsMenu .n6-ach-tx { display: flex; flex-direction: column; gap: 2px; }
+#nsMenu .n6-ach-tx b { font-size: 14px; color: #eef6ff; }
+#nsMenu .n6-ach-tx small { font-size: 12px; color: var(--dim); }
+
+#nsMenu .n6-ctl-tips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+#nsMenu .n6-ctl-tip { padding: 14px 16px; background: rgba(14, 25, 40, 0.86); border: 1px solid rgba(135, 184, 224, 0.18); }
+#nsMenu .n6-ctl-tip span { display: block; font-size: 14px; font-weight: 700; color: #8fe3ff; margin-bottom: 6px; }
+#nsMenu .n6-ctl-tip p { font-size: 12.5px; color: #c4d9ea; line-height: 2.0; }
+#nsMenu .n6-ctl-topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; padding: 12px 16px; background: rgba(14, 25, 40, 0.7); border: 1px solid rgba(135, 184, 224, 0.16); }
+#nsMenu .n6-ctl-topbar p { font-size: 13px; color: var(--dim); }
+#nsMenu .n6-ctl-custom { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; font-size: 14px; font-weight: 700; color: #062033 !important; background: linear-gradient(120deg, #7eeaff, #2cc2ff); border: 0; border-radius: 2px; }
+#nsMenu .n6-keygrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+#nsMenu .n6-keygrp { padding: 14px 16px; background: rgba(14, 25, 40, 0.84); border: 1px solid rgba(135, 184, 224, 0.16); }
+#nsMenu .n6-keygrp h3 { font-size: 14px; color: #9ce3ff; margin-bottom: 10px; }
+#nsMenu .n6-keyrows { display: flex; flex-direction: column; gap: 6px; }
+#nsMenu .n6-keyrow { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; padding: 4px 0; border-bottom: 1px solid rgba(135, 184, 224, 0.07); }
+#nsMenu .n6-keyrow .nm { color: #d2e5f4; }
+#nsMenu .n6-keyrow .ks { display: inline-flex; gap: 5px; }
+
+/* ---------------- Toast 轻提示 ---------------- */
+#nsMenu .n6-toast {
+  position: fixed; left: 50%; top: 14px; bottom: auto; z-index: 60; transform: translate(-50%, -10px);
+  max-width: min(560px, calc(100vw - 32px)); padding: 9px 18px; border-radius: 4px;
+  font-size: 13px; font-weight: 600; color: #eaf8ff; background: rgba(12, 32, 48, 0.96);
+  border: 1px solid rgba(80, 210, 255, 0.5); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+}
+#nsMenu .n6-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+#nsMenu .n6-toast.is-warn { border-color: rgba(255, 120, 90, 0.65); background: rgba(48, 18, 20, 0.96); }
+
+/* =====================================================================
+   首次进入轻量新手引导（可跳过、不强迫选模式、不改难度、不反复弹出）
+   ===================================================================== */
+#nsMenu .n6-ob { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(2, 7, 14, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+#nsMenu .n6-ob[hidden] { display: none !important; }
+#nsMenu .n6-ob-card {
+  width: min(580px, 100%); max-height: calc(100vh - 40px); overflow-y: auto;
+  background: linear-gradient(165deg, rgba(14, 27, 44, 0.98), rgba(8, 16, 28, 0.99));
+  border: 1px solid rgba(96, 210, 255, 0.4); border-top: 3px solid var(--cyan);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 50px -18px rgba(56, 217, 255, 0.35);
+  padding: 26px 30px 24px; position: relative;
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+}
+#nsMenu .n6-ob-tag { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: #7fe4ff; margin-bottom: 6px; }
+#nsMenu .n6-ob-card h2 { font-size: 25px; font-weight: 800; color: #f4faff; letter-spacing: 0.04em; margin-bottom: 18px; }
+#nsMenu .n6-ob-steps { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+#nsMenu .n6-ob-step { display: flex; align-items: flex-start; gap: 13px; padding: 11px 13px; background: rgba(20, 38, 58, 0.58); border: 1px solid rgba(120, 190, 235, 0.16); }
+#nsMenu .n6-ob-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #042033; background: var(--cyan); margin-top: 1px; }
+#nsMenu .n6-ob-step.is-rec .n6-ob-num { background: #ffb347; }
+#nsMenu .n6-ob-tx b { display: block; font-size: 15.5px; font-weight: 700; color: #f0f8ff; margin-bottom: 3px; }
+#nsMenu .n6-ob-tx p { font-size: 13px; color: #b8d1e6; line-height: 1.55; }
+#nsMenu .n6-ob-note { font-size: 12px; color: var(--mute); margin-bottom: 18px; }
+#nsMenu .n6-ob-btns { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#nsMenu .n6-ob-skip { min-height: 48px; padding: 0 20px; font-size: 15px; font-weight: 600; color: #c7ddef !important; background: transparent; border: 1px solid rgba(140, 190, 230, 0.28); border-radius: 3px; }
+#nsMenu .n6-ob-skip:hover { background: rgba(30, 52, 78, 0.6); }
+#nsMenu .n6-ob-go {
+  min-height: 52px; padding: 0 28px; font-size: 18px; font-weight: 800; letter-spacing: 0.06em;
+  color: #042338 !important; border: 0; background: linear-gradient(120deg, #8df3ff, #2cc4ff);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+#nsMenu .n6-ob-go:hover { filter: brightness(1.07); }
+
+/* =====================================================================
+   移动端（< 960px）：模式列表 + 下方配置抽屉
+   ===================================================================== */
+@media (max-width: 959.98px) {
+  #nsMenu .n6-foot { display: none; }
+
+  #nsMenu .n6-main {
+    grid-template-columns: minmax(0, 1fr); align-content: center; gap: 24px;
+    padding: 22px 20px 26px; max-width: 640px;
+  }
+  #nsMenu .n6-hero-tag { font-size: 12px; margin-bottom: 10px; }
+  #nsMenu .n6-wm { font-size: clamp(50px, 15vw, 78px); margin-bottom: 16px; }
+  #nsMenu .n6-tagline { font-size: 15px; line-height: 1.55; margin-bottom: 20px; }
+  #nsMenu .n6-cta { width: 100%; min-width: 0; height: 76px; padding: 0 22px; }
+  #nsMenu .n6-cta-tx b { font-size: 25px; }
+  #nsMenu .n6-cta-wrap { display: block; width: 100%; }
+  #nsMenu .n6-hero-hint { font-size: 12px; margin-top: 12px; }
+  #nsMenu .n6-nav { padding: 10px; gap: 8px; }
+  #nsMenu .n6-nav-btn { min-height: 62px; padding: 10px 12px; gap: 12px; }
+  #nsMenu .n6-nav-ic { width: 36px; height: 36px; font-size: 18px; }
+  #nsMenu .n6-nav-tx b { font-size: 16.5px; }
+  #nsMenu .n6-nav-tx small { font-size: 11.5px; }
+
+  #nsMenu .n6-mhead { padding: 10px 14px 8px; gap: 12px; }
+  #nsMenu .n6-back { min-height: 40px; padding: 0 14px; font-size: 14px; }
+  #nsMenu .n6-back small { display: none; }
+  #nsMenu .n6-mhead-t { flex-direction: column; gap: 0; align-items: flex-start; }
+  #nsMenu .n6-mhead-t h2 { font-size: 19px; }
+  #nsMenu .n6-mhead-t p { font-size: 11.5px; max-width: 62vw; }
+  #nsMenu .n6-mhead-r { display: none; }
+
+  #nsMenu .n6-mbody, #nsMenu .n6-mbody[data-mhas="0"], #nsMenu .n6-mbody[data-mhas="1"] {
+    display: block; overflow-y: auto; padding: 2px 14px 24px;
+  }
+  #nsMenu .n6-mgroup { margin-bottom: 14px; }
+  #nsMenu .n6-ghead h3 { font-size: 11px; }
+  #nsMenu .n6-ghead span { font-size: 13px; }
+  #nsMenu .n6-mbody[data-mhas="0"] .n6-mcards, #nsMenu .n6-mbody[data-mhas="1"] .n6-mcards { display: flex; flex-direction: column; gap: 8px; }
+  #nsMenu .n6-mbody[data-mhas="0"] .n6-mcard, #nsMenu .n6-mbody[data-mhas="1"] .n6-mcard {
+    flex-direction: row; align-items: center; gap: 12px; height: 92px; min-height: 92px; padding: 9px 30px 9px 9px;
+  }
+  #nsMenu .n6-mbody[data-mhas="0"] .n6-mcard-art, #nsMenu .n6-mbody[data-mhas="1"] .n6-mcard-art { width: 112px; height: 72px; border-radius: 3px; }
+  #nsMenu .n6-mbody[data-mhas="0"] .n6-mcard-body, #nsMenu .n6-mbody[data-mhas="1"] .n6-mcard-body { padding: 0; gap: 3px; }
+  #nsMenu .n6-mbody[data-mhas="0"] .n6-mcard-names b, #nsMenu .n6-mbody[data-mhas="1"] .n6-mcard-names b { font-size: 17px; }
+  #nsMenu .n6-mcard-names em { font-size: 10px; }
+  #nsMenu .n6-mcard-desc, #nsMenu .n6-mbody[data-mhas="0"] .n6-mcard-desc {
+    white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 12px; line-height: 1.38;
+  }
+  #nsMenu .n6-mcard-tags, #nsMenu .n6-go-txt { display: none; }
+  #nsMenu .n6-mcard-go, #nsMenu .n6-mbody[data-mhas="0"] .n6-mcard-go { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); }
+  #nsMenu .n6-mbody[data-mhas="1"] .n6-mcard.is-sel .n6-mcard-go { display: none; }
+  #nsMenu .n6-mcard-check { width: 20px; height: 20px; font-size: 11px; top: 7px; right: 7px; }
+
+  /* 下方抽屉遮罩 */
+  #nsMenu .n6-scrim {
+    display: block; position: fixed; inset: 0; z-index: 44;
+    background: rgba(2, 6, 12, 0.55);
+    opacity: 0; pointer-events: none; transition: opacity 0.24s ease;
+  }
+  #nsMenu .n6-mbody[data-mhas="1"] .n6-scrim { opacity: 1; pointer-events: auto; }
+
+  /* 下方配置抽屉本体 */
+  #nsMenu .n6-cfg-col, #nsMenu .n6-mbody[data-mhas="1"] .n6-cfg-col {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 46;
+    display: flex; height: 80vh; max-height: calc(100vh - 76px); max-height: min(80vh, calc(100dvh - 76px));
+    border-left: 0; border-right: 0; border-bottom: 0;
+    border-top: 2px solid var(--acc, #38d9ff);
+    clip-path: none; border-radius: 16px 16px 0 0;
+    transform: translateY(108%); visibility: hidden; animation: none;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.26s;
+    box-shadow: 0 -14px 50px rgba(0, 0, 0, 0.62);
+  }
+  #nsMenu .n6-mbody[data-mhas="1"] .n6-cfg-col {
+    transform: translateY(0); visibility: visible;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #nsMenu .n6-cfg-top { padding: 8px 16px 10px; }
+  #nsMenu .n6-cfg-handle { display: block; width: 40px; height: 4px; border-radius: 4px; background: rgba(160, 205, 240, 0.32); margin: 0 auto 8px; }
+  #nsMenu .n6-cfg-title b { font-size: 20px; }
+  #nsMenu .n6-cfg-sub { display: none; }
+  #nsMenu .n6-cfg-close { min-height: 38px; padding: 0 16px; font-size: 14px; }
+  #nsMenu .n6-cfg-body { padding: 12px 16px 14px; }
+  #nsMenu .n6-wgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #nsMenu .n6-wcard { flex-direction: row; align-items: center; text-align: left; gap: 10px; min-height: 68px; padding: 8px 10px; }
+  #nsMenu .n6-wcard-ic, #nsMenu .n6-wcard-ic svg { width: 40px; height: 40px; flex: 0 0 40px; margin: 0; }
+  #nsMenu .n6-wcard-ord { right: 6px; top: 6px; width: 19px; height: 19px; min-width: 19px; font-size: 11px; }
+  #nsMenu .n6-wcard-tx b { font-size: 11px; }
+  #nsMenu .n6-wcard-tx small { font-size: 11px; }
+  #nsMenu .n6-slots { gap: 7px; }
+  #nsMenu .n6-slot { flex-direction: column; justify-content: center; gap: 2px; padding: 6px; min-height: 78px; text-align: center; }
+  #nsMenu .n6-slot-ic { margin-top: 4px; }
+  #nsMenu .n6-slot-tx { margin-top: 0; align-items: center; }
+  #nsMenu .n6-slot-tx small { display: none; }
+  #nsMenu .n6-teamgrid { grid-template-columns: 1fr; gap: 7px; }
+  #nsMenu .n6-team { min-height: 64px; padding: 9px 12px; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; }
+  #nsMenu .n6-team small { flex-basis: 100%; }
+  #nsMenu .n6-vs-grid { grid-template-columns: 1fr; gap: 8px; }
+  #nsMenu .n6-loadtip { flex-basis: 100%; margin-left: 0; }
+  #nsMenu .n6-cfg-foot {
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); gap: 10px;
+  }
+  #nsMenu .n6-cfg-sum { display: none; }
+  #nsMenu .n6-go { flex: 1; width: 100%; min-height: 52px; }
+
+  #nsMenu .n6-scroll { padding: 2px 14px 24px; }
+  #nsMenu .n6-statgrid, #nsMenu .n6-statgrid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  #nsMenu .n6-recrow { grid-template-columns: 8px minmax(0, 1fr) auto; gap: 10px; }
+  #nsMenu .n6-recsub { grid-column: 2 / -1; }
+  #nsMenu .n6-survtable, #nsMenu .n6-achgrid, #nsMenu .n6-ctl-tips, #nsMenu .n6-keygrid { grid-template-columns: 1fr; }
+
+  #nsMenu .n6-ob { padding: 14px; align-items: center; }
+  #nsMenu .n6-ob-card { padding: 20px 18px 18px; }
+  #nsMenu .n6-ob-card h2 { font-size: 21px; margin-bottom: 12px; }
+  #nsMenu .n6-ob-step { padding: 9px 11px; gap: 10px; }
+  #nsMenu .n6-ob-tx b { font-size: 14.5px; }
+  #nsMenu .n6-ob-tx p { font-size: 12.5px; }
+}
+
+/* 桌面生存配置紧凑化：让 900px 高度一屏放下 3 槽位 + 8 武器 + 纪录 + 难度 + 瞄准 + 折叠规则 */
+@media (min-width: 960px) {
+  #nsMenu .n6-cfg--survival .n6-cfg-body { padding: 13px 24px 14px; }
+  #nsMenu .n6-cfg--survival .n6-grp { margin-bottom: 13px; }
+  #nsMenu .n6-cfg--survival .n6-lo-head { margin-bottom: 8px; }
+  #nsMenu .n6-cfg--survival .n6-slots { margin-bottom: 10px; }
+  #nsMenu .n6-cfg--survival .n6-slot { min-height: 60px; }
+  #nsMenu .n6-cfg--survival .n6-slot-ic, #nsMenu .n6-cfg--survival .n6-slot-ic svg { width: 36px; height: 36px; flex-basis: 36px; }
+  #nsMenu .n6-cfg--survival .n6-wgrid { gap: 8px; }
+  #nsMenu .n6-cfg--survival .n6-wcard { min-height: 110px; padding: 8px 8px 7px; }
+  #nsMenu .n6-cfg--survival .n6-wcard-ic, #nsMenu .n6-cfg--survival .n6-wcard-ic svg { width: 40px; height: 40px; }
+  #nsMenu .n6-cfg--survival .n6-surv-rec { padding: 6px 12px; margin-bottom: 12px; }
+  #nsMenu .n6-cfg--survival .n6-seg .n6-opt { min-height: 44px; padding: 5px 8px; }
+  #nsMenu .n6-cfg--survival .n6-grp-h { margin-bottom: 6px; }
+  #nsMenu .n6-cfg--survival .n6-details summary { min-height: 40px; }
+}
+
+/* 中等桌面收窄（960–1180px）：让左列与武器卡保持紧凑 */
+@media (min-width: 960px) and (max-width: 1180px) {
+  #nsMenu .n6-main { padding: 28px 36px; gap: 32px; grid-template-columns: minmax(0, 1.15fr) minmax(310px, 360px); }
+  #nsMenu .n6-mbody[data-mhas="1"] { grid-template-columns: 310px minmax(0, 1fr); gap: 14px; padding: 2px 20px 12px; }
+  #nsMenu .n6-mbody[data-mhas="1"] .n6-mcard-art { width: 92px; height: 64px; }
+  #nsMenu .n6-cfg-body { padding: 14px 18px; }
+  #nsMenu .n6-cfg-foot { padding: 11px 18px; }
+  #nsMenu .n6-cfg-sum { display: none; }
+  #nsMenu .n6-go { width: 100%; }
+  #nsMenu .n6-wgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  #nsMenu .n6-wcard-tx b { font-size: 10.5px; }
+}
+
+/* 手机横屏矮高度（如 844×390 / 740×360）：主菜单双栏紧凑 + 抽屉一屏放下全部武器 */
+@media (max-width: 959.98px) and (max-height: 600px) {
+  #nsMenu .n6-main {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); align-items: center; align-content: center;
+    gap: 22px; padding: 10px 24px 14px; max-width: 940px;
+  }
+  #nsMenu .n6-hero-tag { font-size: 11px; margin-bottom: 2px; }
+  #nsMenu .n6-wm { font-size: 48px; margin: 2px 0 10px; }
+  #nsMenu .n6-tagline { font-size: 12.5px; line-height: 1.45; margin-bottom: 12px; }
+  #nsMenu .n6-hero-hint { display: none; }
+  #nsMenu .n6-cta { height: 62px; padding: 0 18px; gap: 12px; }
+  #nsMenu .n6-cta-play { width: 34px; height: 34px; font-size: 12px; }
+  #nsMenu .n6-cta-tx b { font-size: 21px; }
+  #nsMenu .n6-cta-tx small { font-size: 11px; }
+  #nsMenu .n6-nav { padding: 8px; gap: 6px; }
+  #nsMenu .n6-nav-btn { min-height: 52px; height: 52px; padding: 6px 10px; gap: 10px; }
+  #nsMenu .n6-nav-ic { width: 30px; height: 30px; font-size: 15px; }
+  #nsMenu .n6-nav-tx b { font-size: 14.5px; }
+  #nsMenu .n6-nav-tx small { font-size: 10.5px; }
+
+  /* 抽屉：高度拉高到刚好露出顶部标题栏（顶部留 56px），内部横向紧凑排布 */
+  #nsMenu .n6-cfg-col, #nsMenu .n6-mbody[data-mhas="1"] .n6-cfg-col {
+    height: calc(100vh - 58px); max-height: calc(100vh - 58px); height: calc(100dvh - 58px); max-height: calc(100dvh - 58px);
+  }
+  #nsMenu .n6-cfg-top { padding: 5px 16px 7px; }
+  #nsMenu .n6-cfg-handle { height: 3px; margin: 0 auto 5px; width: 34px; }
+  #nsMenu .n6-cfg-title b { font-size: 18px; }
+  #nsMenu .n6-cfg-close { min-height: 32px; padding: 0 14px; }
+  #nsMenu .n6-cfg-body { padding: 8px 16px 10px; }
+  #nsMenu .n6-lo-head { margin-bottom: 6px; flex-wrap: nowrap; }
+  #nsMenu .n6-lo-title small { display: none; }
+  #nsMenu .n6-lo-title b { font-size: 14px; }
+  #nsMenu .n6-mini { min-height: 28px; padding: 0 10px; font-size: 11.5px; }
+  #nsMenu .n6-lo-count { padding: 2px 10px; font-size: 12px; }
+  #nsMenu .n6-slots { margin-bottom: 8px; gap: 8px; }
+  #nsMenu .n6-slot { flex-direction: row; justify-content: flex-start; min-height: 44px; padding: 4px 10px; text-align: left; gap: 8px; }
+  #nsMenu .n6-slot-ic, #nsMenu .n6-slot-ic svg { width: 30px; height: 30px; flex: 0 0 30px; margin: 0; }
+  #nsMenu .n6-slot-tx { margin-top: 0; align-items: flex-start; }
+  #nsMenu .n6-slot-tx b { font-size: 11px; }
+  #nsMenu .n6-slot-empty { margin: 0; padding: 0; font-size: 11.5px; }
+  #nsMenu .n6-slot-n { position: static; font-size: 11px; color: var(--wc, var(--acc)); }
+  #nsMenu .n6-wgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+  #nsMenu .n6-wcard { min-height: 50px; padding: 5px 8px; gap: 6px; }
+  #nsMenu .n6-wcard-ic, #nsMenu .n6-wcard-ic svg { width: 30px; height: 30px; flex: 0 0 30px; }
+  #nsMenu .n6-wcard-tx b { font-size: 10px; }
+  #nsMenu .n6-wcard-tx small { font-size: 10px; }
+  #nsMenu .n6-wcard-ord { width: 16px; height: 16px; min-width: 16px; font-size: 9.5px; top: 4px; right: 4px; }
+  #nsMenu .n6-cfg-foot { padding: 7px 16px; }
+  #nsMenu .n6-go { min-height: 44px; padding: 5px 18px; }
+  #nsMenu .n6-go b { font-size: 16px; }
+  #nsMenu .n6-go small { font-size: 10.5px; }
+}
+
+/* 减少动态效果偏好 */
+@media (prefers-reduced-motion: reduce) {
+  #nsMenu *, #nsMenu *::before, #nsMenu *::after {
+    animation-duration: 0.001s !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important; scroll-behavior: auto !important;
+  }
+}

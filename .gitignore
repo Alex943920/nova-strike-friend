@@ -1,0 +1,10 @@
+# Build artifacts and downloaded toolchains — never commit
+PROTECTED_RELEASE/node_modules/
+PROTECTED_RELEASE/src-tauri/target/
+PROTECTED_RELEASE/src-tauri/gen/
+.build_tools/
+RELEASE_OUTPUT/*.exe
+PROTECTED_RELEASE/installer/app/
+PROTECTED_RELEASE/installer/NOVA_STRIKE_Windows_Setup.exe
+*.zip
+.DS_Store

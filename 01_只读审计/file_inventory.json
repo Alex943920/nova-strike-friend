@@ -1,0 +1,272 @@
+{
+  "auditTime": "2026-12-24T19:10:59.851852",
+  "candidate": {
+    "path": "39_B67_NEW6专项治理_INTERNAL/nova_strike_NEW6_INTERNAL.html",
+    "bytes": 2875649,
+    "sha256": "a027af46954310cb"
+  },
+  "candidateFullSha256": "a027af46954310cb37257b715fb1ab94fee97574d6da9e1631bda906a2c4fc32",
+  "baseline38": {
+    "path": "38_B67_NEW6主菜单易用性重制/nova_strike_menu_NEW6.html",
+    "bytes": 2826346,
+    "sha256": "33abeafcd2498e88"
+  },
+  "sources": [
+    {
+      "path": "35_B67_主菜单重制/src/menu_art.generated.js",
+      "bytes": 945230,
+      "sha256": "8a755463ba7cb2ac"
+    },
+    {
+      "path": "35_B67_主菜单重制/src/menu_core.js",
+      "bytes": 28827,
+      "sha256": "5252e431719288d4"
+    },
+    {
+      "path": "35_B67_主菜单重制/src/menu_overhaul.css",
+      "bytes": 56805,
+      "sha256": "0e066e540559610b"
+    },
+    {
+      "path": "35_B67_主菜单重制/src/menu_ui.js",
+      "bytes": 67055,
+      "sha256": "bfc657eb8bbda8a8"
+    },
+    {
+      "path": "35_B67_主菜单重制/src/survival_challenge_hosted.js",
+      "bytes": 56886,
+      "sha256": "04285b701e189ace"
+    },
+    {
+      "path": "36_B67_NEW5战斗优化/src/new5_core.js",
+      "bytes": 4507,
+      "sha256": "fb4bd05020af63c4"
+    },
+    {
+      "path": "36_B67_NEW5战斗优化/src/survival_challenge.js",
+      "bytes": 52749,
+      "sha256": "1b084f0c52b3668e"
+    },
+    {
+      "path": "38_B67_NEW6主菜单易用性重制/src/new6.css",
+      "bytes": 53956,
+      "sha256": "62394c898fe83723"
+    },
+    {
+      "path": "38_B67_NEW6主菜单易用性重制/src/new6.js",
+      "bytes": 63338,
+      "sha256": "650dccec8c9ab538"
+    },
+    {
+      "path": "39_B67_NEW6专项治理_INTERNAL/src/env_player_opt.js",
+      "bytes": 8868,
+      "sha256": "7f8ed7ac35129922"
+    },
+    {
+      "path": "39_B67_NEW6专项治理_INTERNAL/src/gameplay_core.js",
+      "bytes": 9378,
+      "sha256": "b263265881bfd4d8"
+    },
+    {
+      "path": "39_B67_NEW6专项治理_INTERNAL/src/inst_render.js",
+      "bytes": 14163,
+      "sha256": "a009fc3f1cef04ce"
+    },
+    {
+      "path": "39_B67_NEW6专项治理_INTERNAL/src/obstacle_opt.js",
+      "bytes": 7743,
+      "sha256": "67577bfb51c3090f"
+    },
+    {
+      "path": "39_B67_NEW6专项治理_INTERNAL/src/shader_warmup.js",
+      "bytes": 6351,
+      "sha256": "e5956a74d09e39e0"
+    }
+  ],
+  "buildScripts": [
+    {
+      "path": "35_B67_主菜单重制/build_menu.py",
+      "bytes": 4565,
+      "sha256": "a5a1032bde07b616"
+    },
+    {
+      "path": "36_B67_NEW5战斗优化/build_new5.py",
+      "bytes": 7516,
+      "sha256": "503d5e707e7a3a4e"
+    },
+    {
+      "path": "38_B67_NEW6主菜单易用性重制/build_new6.py",
+      "bytes": 5027,
+      "sha256": "74ab92d01b9def0e"
+    },
+    {
+      "path": "39_B67_NEW6专项治理_INTERNAL/build_internal.py",
+      "bytes": 35075,
+      "sha256": "8d35f44cf6448bed"
+    }
+  ],
+  "externalResources": [
+    {
+      "tag": "<script src=\"https://sdk.crazygames.com/crazygames-sdk-v3.js\">",
+      "htmlLine": 9,
+      "role": "CrazyGames HTML5 SDK v3",
+      "offlineAction": "REMOVE (guarded by initCrazyGames/cgReady checks)"
+    }
+  ],
+  "inlineScriptBlocks": [
+    {
+      "startLine": 9,
+      "chars": 0,
+      "attrs": "src=\"https://sdk.crazygames.com/crazygames-sdk-v3.js\"",
+      "head": ""
+    },
+    {
+      "startLine": 2251,
+      "chars": 41,
+      "attrs": "",
+      "head": "window.__NS_INTERNAL__ = \"INTERNAL ONLY\";"
+    },
+    {
+      "startLine": 2416,
+      "chars": 669884,
+      "attrs": "",
+      "head": "console.warn('Scripts \"build/three.js\" and \"build/three.min.js\" are deprecated w"
+    },
+    {
+      "startLine": 2424,
+      "chars": 868810,
+      "attrs": "",
+      "head": "/* ============================================================    NOVA STRIKE 2"
+    },
+    {
+      "startLine": 19356,
+      "chars": 8473,
+      "attrs": "",
+      "head": "/* =====================================================================    NOVA"
+    },
+    {
+      "startLine": 19552,
+      "chars": 13310,
+      "attrs": "",
+      "head": "/* =====================================================================    NOVA"
+    },
+    {
+      "startLine": 19867,
+      "chars": 7342,
+      "attrs": "",
+      "head": "/* =====================================================================    NOVA"
+    },
+    {
+      "startLine": 20031,
+      "chars": 8403,
+      "attrs": "",
+      "head": "/* =====================================================================    NOVA"
+    },
+    {
+      "startLine": 20205,
+      "chars": 5782,
+      "attrs": "",
+      "head": "/* =====================================================================    NOVA"
+    },
+    {
+      "startLine": 20344,
+      "chars": 104,
+      "attrs": "",
+      "head": "/* hosted mode flag is read lazily by survival_challenge_hosted.js */ window.NSM"
+    },
+    {
+      "startLine": 20348,
+      "chars": 55450,
+      "attrs": "",
+      "head": "/* ---- survival_challenge_hosted.js ---- */ /* ================================"
+    },
+    {
+      "startLine": 21447,
+      "chars": 945268,
+      "attrs": "",
+      "head": "/* ---- menu_art.generated.js ---- */ /* generated by build_art.py from art/*.jp"
+    },
+    {
+      "startLine": 21459,
+      "chars": 25757,
+      "attrs": "",
+      "head": "/* ---- menu_core.js ---- */ /* ================================================"
+    },
+    {
+      "startLine": 22056,
+      "chars": 57896,
+      "attrs": "",
+      "head": "/* ---- new6_ui.js (NEW6 usability component; replaces menu_ui.js) ---- */ /* =="
+    }
+  ],
+  "saveKeys": [
+    "ns_meta",
+    "ns_opts",
+    "ns_difficulty",
+    "ns_extreme",
+    "ns_endless",
+    "ns_pvp",
+    "ns_duel",
+    "ns_coop",
+    "ns_aiMate",
+    "ns_aimMode",
+    "ns_tut",
+    "ns_keys",
+    "nsMenu67_v1",
+    "nsMenuStats67_v1",
+    "nsSurvLoadout67_v1",
+    "nsSurvDiff67_v1",
+    "nsSurvAim67_v1",
+    "nsSurvBest67_v1",
+    "nsMenu6Onboarded_v1"
+  ],
+  "coreFunctions": {
+    "initThree": 13695,
+    "b66Boot": 12359,
+    "B66Loop": 11401,
+    "b66LegacyFrame": 19109,
+    "update": [
+      17693,
+      18349
+    ],
+    "render": [
+      18667,
+      18980
+    ],
+    "newRun": [
+      15004,
+      15069
+    ],
+    "nextRoom": [
+      15200,
+      15425
+    ],
+    "spawnEnemy": [
+      15850,
+      15888
+    ],
+    "shoot": [
+      15994,
+      16055
+    ],
+    "killEnemy": [
+      16172,
+      16272
+    ],
+    "hurtPlayer": [
+      16273,
+      16327
+    ],
+    "b59BossAI": [
+      6873,
+      7267
+    ],
+    "B67AI": [
+      12711,
+      13912
+    ],
+    "WEAPONS": 14191,
+    "EK": 14228,
+    "EVO": 14216
+  }
+}

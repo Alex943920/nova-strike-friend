@@ -1,0 +1,15 @@
+{
+  "name": "nova-strike-friend-edition-release",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NOVA STRIKE FRIEND EDITION protected release build (Tauri 2)",
+  "scripts": {
+    "build:frontend": "node scripts/build_frontend.mjs",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.9.6",
+    "javascript-obfuscator": "4.1.1",
+    "terser": "5.44.1"
+  }
+}

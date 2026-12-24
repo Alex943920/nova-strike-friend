@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="930" viewBox="0 0 1240 930" font-family="-apple-system,PingFang SC,Microsoft YaHei,Segoe UI,sans-serif">
+<defs><marker id="ar" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#7fd7ff"/></marker><marker id="arr" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#ffb86b"/></marker></defs>
+<rect x="0" y="0" width="1240" height="930" fill="#0b1220"/>
+<text x="24" y="36" fill="#eaf7ff" font-size="20" font-weight="700">NOVA STRIKE r5 · 只读审计运行架构图（实测行号）</text>
+<text x="24" y="58" fill="#8fb6d4" font-size="12">候选文件 nova_strike_NEW6_INTERNAL.html · 2,875,649 bytes · 23,224 行 · sha256 a027af46…c4fc32 · 版本 NS-INTERNAL-2026.12.24-r5 · 当前形态：单文件 HTML 直开（浏览器/WebView）</text>
+<rect x="20" y="74" width="1200" height="86" rx="10" fill="#1a1410" stroke="#8a5a20" stroke-dasharray="7 4"/>
+<text x="34" y="96" fill="#ffcf8a" font-size="13" font-weight="700">目标外壳（第二阶段才实施，需批准）：Tauri 2 · Rust main</text>
+<text x="34" y="116" fill="#e8c79a" font-size="11.5">macOS: WKWebView + Universal Binary (arm64+x86_64) + DMG + Developer ID 签名 + Hardened Runtime + Notarization/Staple（本机当前 0 个签名身份，未验证）</text>
+<text x="34" y="134" fill="#e8c79a" font-size="11.5">Windows: WebView2 + NSIS 安装包（内置 WebView2 离线安装器）+ 桌面快捷方式（本机 macOS 无 Windows 实机，未验证）</text>
+<text x="34" y="151" fill="#ffb86b" font-size="11">保护方案（建议）：压缩+混淆后的单页/JS 以 include_bytes! 内嵌进 Rust 二进制，经自定义协议从内存提供给 WebView，磁盘上不落明文 HTML/JS；关闭 devtools/移除调试出口；完整性校验</text>
+<rect x="20" y="176" width="600" height="126" rx="8" fill="#0f1d2e" stroke="#2b5578" stroke-width="1.4"/>
+<text x="32" y="196" fill="#7fd7ff" font-size="13" font-weight="700">① UI / 菜单层（JS 模块，可独立混淆）</text>
+<text x="32" y="214" fill="#cfe3f5" font-size="11">menu_core.js  L21459 (25.8KB)：MODES 五模式注册表 / NSM API / 偏好与战绩</text>
+<text x="32" y="230" fill="#cfe3f5" font-size="11">new6_ui.js    L22056 (57.9KB)：极简主菜单 + 两组五卡 + 内联配置</text>
+<text x="32" y="246" fill="#cfe3f5" font-size="11">menu_art.generated.js L21447 (945KB)：5 张 data:image/jpeg base64 插画</text>
+<text x="32" y="262" fill="#cfe3f5" font-size="11">入口：NSM.startMode(id) · doDeploy() L22799 · openOutpost() L22791</text>
+<text x="32" y="278" fill="#cfe3f5" font-size="11">模式：campaign / survival / endless / versus / coop (+ Outpost 军械库)</text>
+<rect x="640" y="176" width="580" height="126" rx="8" fill="#0f1d2e" stroke="#2b5578" stroke-width="1.4"/>
+<text x="652" y="196" fill="#7fd7ff" font-size="13" font-weight="700">② 启动与帧调度（内联 script#3 / B66）</text>
+<text x="652" y="214" fill="#cfe3f5" font-size="11">initThree() L13695 → new THREE.WebGLRenderer (WebGL2, ACES, shadow)</text>
+<text x="652" y="230" fill="#cfe3f5" font-size="11">b66Boot() L12359 → B66Loop rAF L11401 (start/frame/destroy)</text>
+<text x="652" y="246" fill="#cfe3f5" font-size="11">b66LegacyFrame(now) L19109：dt 钳制 ≤0.05 → 固定步长 STEP</text>
+<text x="652" y="262" fill="#cfe3f5" font-size="11">  → b66TimedUpdate → update(dt) L17693-18349 (656 行)</text>
+<text x="652" y="278" fill="#cfe3f5" font-size="11">  → b66TimedRender → render(t) L18667-18980 (314 行)</text>
+<text x="652" y="294" fill="#cfe3f5" font-size="11">B66State/InputManager/Mixer/Resources/FrameStats L11106-12431</text>
+<rect x="20" y="322" width="1200" height="210" rx="8" fill="#141a2b" stroke="#3d5a86" stroke-width="1.4"/>
+<text x="32" y="342" fill="#7fd7ff" font-size="13" font-weight="700">③ 玩法核心（全部在单体内联 script#3：868,810 chars / 16,928 行；与 Three.js/音效/DOM 深度耦合）</text>
+<text x="32" y="360" fill="#cfe3f5" font-size="11">波次/房间：newRun L15004 · nextRoom L15200-15425 (225 行) · nsSquadPlan (src/gameplay_core.js) · 掩体布置 · B57 四幕世界 L3318-4875</text>
+<text x="32" y="376" fill="#cfe3f5" font-size="11">战斗核：update(dt) L17693-18349 · spawnEnemy L15850-15888 · shoot L15994-16055 · killEnemy L16172-16272 · hurtPlayer L16273-16327</text>
+<text x="32" y="392" fill="#cfe3f5" font-size="11">武器/Build：WEAPONS L14191 · EVO L14216 · RELICS (L14161/16382/16743…) · B61 战术装置 L7270-7814 · B61 Build Synergy Network L7815-8077</text>
+<text x="32" y="408" fill="#cfe3f5" font-size="11">敌人/Boss AI：B58 敌人模型/动画 L4876-5687 · B60 统一预警 L5688-6104 · B59 Boss 重制+AI L6105-7269 (4 Boss: Warden/Overseer/Hivemind/Omega)</text>
+<text x="32" y="424" fill="#cfe3f5" font-size="11">双人/AI：B67 Co-op 目标+武器 L12435-12685 · B67 AI 队友模块 L12711-13912 (1201 行) · B54 流场寻路 L15498-17244 · B53 幕 Boss L17245-18402</text>
+<text x="32" y="440" fill="#cfe3f5" font-size="11">难度：PROFILES/nsDiffVal/nsEnemyDmgBonus (src/gameplay_core.js, 8.5KB) · 受击无敌帧 hurtPlayer L16273 · 波次画像 nextRoom L15200</text>
+<rect x="20" y="548" width="600" height="170" rx="8" fill="#0f1d2e" stroke="#2b5578" stroke-width="1.4"/>
+<text x="32" y="568" fill="#7fd7ff" font-size="13" font-weight="700">④ 渲染 / 资源 / 模块注入（script#4-11）</text>
+<text x="32" y="586" fill="#cfe3f5" font-size="11">Three.js r160 (MIT) 内联 L2416-2423：669,884 chars（无外链、无 Source Map）</text>
+<text x="32" y="602" fill="#cfe3f5" font-size="11">39 专项模块 L19356-20343：gameplay_core.js / inst_render.js /</text>
+<text x="32" y="618" fill="#cfe3f5" font-size="11">   obstacle_opt.js / env_player_opt.js / shader_warmup.js (共 47.8KB)</text>
+<text x="32" y="634" fill="#cfe3f5" font-size="11">B62 音频 L8078-8470 / 特效 L8471-8741 / UI L8742-8925（全程序化 WebAudio，无音频文件）</text>
+<text x="32" y="650" fill="#cfe3f5" font-size="11">B50 HDR 后处理 L18403-19350（POST.rtScene srgb-linear 变体预热）</text>
+<text x="32" y="666" fill="#cfe3f5" font-size="11">survival_challenge_hosted.js L20348-21446 (55.5KB)：Survival 固定场导演 H.queue</text>
+<rect x="640" y="548" width="580" height="170" rx="8" fill="#0f1d2e" stroke="#2b5578" stroke-width="1.4"/>
+<text x="652" y="568" fill="#7fd7ff" font-size="13" font-weight="700">⑤ 平台桥 / 输入 / 存档（script#3 尾部）</text>
+<text x="652" y="586" fill="#cfe3f5" font-size="11">输入：B66 InputManager v3 L11615-11944 + keydownHandler L19191 · 触屏 isTouch</text>
+<text x="652" y="602" fill="#cfe3f5" font-size="11">存档：SV.get/set L2563-2564（前缀 ns_，JSON.stringify，localStorage）</text>
+<text x="652" y="618" fill="#cfe3f5" font-size="11">  12 个 ns_* 键 + 7 个 NEW6 键（nsMenu67_v1 / nsMenuStats67_v1 /</text>
+<text x="652" y="634" fill="#cfe3f5" font-size="11">  nsSurvLoadout67_v1 / nsSurvDiff67_v1 / nsSurvAim67_v1 / nsSurvBest67_v1 等 7 键</text>
+<text x="652" y="650" fill="#cfe3f5" font-size="11">CrazyGames 桥 L2448-2560：唯一外链 &lt;script src="https://sdk.crazygames.com/..."&gt; L9</text>
+<text x="652" y="666" fill="#cfe3f5" font-size="11">  SDK 缺失时 cgReady=false → cgSyncGameplay/cgGet/SV 全部本地降级（已实测可离线）</text>
+<text x="652" y="682" fill="#cfe3f5" font-size="11">调试/性能：showPerfDiag(F3) L18397 · __NS_* 统计导出 · console.warn×92 / error×67</text>
+<line x1="320" y1="302" x2="320" y2="322" stroke="#7fd7ff" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="260.0" y="297.0" width="120" height="18" rx="3" fill="#0b1220" opacity="0.9"/>
+<text x="320.0" y="310.0" text-anchor="middle" fill="#7fd7ff" font-size="10">NSM.startMode → newRun / hostLaunch</text>
+<line x1="930" y1="302" x2="930" y2="322" stroke="#7fd7ff" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="870.0" y="297.0" width="120" height="18" rx="3" fill="#0b1220" opacity="0.9"/>
+<text x="930.0" y="310.0" text-anchor="middle" fill="#7fd7ff" font-size="10">b66TimedUpdate / b66TimedRender</text>
+<line x1="620" y1="395" x2="640" y2="395" stroke="#7fd7ff" stroke-width="1.8" marker-end="url(#ar)"/>
+<line x1="320" y1="532" x2="320" y2="548" stroke="#7fd7ff" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="260.0" y="525.0" width="120" height="18" rx="3" fill="#0b1220" opacity="0.9"/>
+<text x="320.0" y="538.0" text-anchor="middle" fill="#7fd7ff" font-size="10">render() 调用 B62/B50/39 模块</text>
+<line x1="930" y1="532" x2="930" y2="548" stroke="#7fd7ff" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="870.0" y="525.0" width="120" height="18" rx="3" fill="#0b1220" opacity="0.9"/>
+<text x="930.0" y="538.0" text-anchor="middle" fill="#7fd7ff" font-size="10">SV → localStorage</text>
+<text x="24" y="748" fill="#8fb6d4" font-size="11.5">实测耦合计数（script#3，868,810 chars / 16,928 行）：THREE.×992 · scene.×114 · player.×125 · document.×155 · $()×183 · burst()×74 · ring()×175 · tone()×86 · S.×462</text>
+<text x="24" y="768" fill="#8fb6d4" font-size="11.5">update(dt) 内部：THREE.×1 · scene.×9 · player.×8 · burst()×12 · ring()×12 · tone()×3 · S.×6 → 模拟核与渲染/音效/DOM 副作用强耦合，Rust 全量迁移需重构数据边界（高风险，需单独批准）</text>
+<text x="24" y="788" fill="#8fb6d4" font-size="11.5">B67AI 模块 L12711-13912（1201 行）：THREE.×101 · S.×68；Boss AI L6873-7267：burst/ring/tone/S.*/spawnEnemy/telegraph/aoeWarn/camShake/say 直接调用</text>
+<text x="24" y="808" fill="#ffb86b" font-size="11.5">外部网络：唯一外链为 sdk.crazygames.com L9；fetch() 仅存在于 Three.js 库内部（游戏未调用）；无外部字体/@font-face、无音频文件、无 CDN、无远程 API、无自动更新器</text>
+<text x="24" y="828" fill="#ffb86b" font-size="11.5">本机工具链实测：macOS 26.6.2 (arm64, Apple M5, 16GB) · Node 22.23.4 / npm 10.9.9 可用 · Rust/cargo 未安装 · 完整 Xcode 未装（仅 CLT）· 0 个代码签名身份 · 无 makensis/wine</text>
+<text x="24" y="848" fill="#ff9b9b" font-size="11.5">待所有者决策：① Windows 实机构建/测试环境 ② Apple Developer ID 签名与公证凭据 ③ 接受 v1 不迁 Rust 核心（Tauri Rust 外壳 + 混淆/内嵌资源保护）④ 是否允许 CI ⑤ 移除 CrazyGames SDK/广告代码 ⑥ 去掉 INTERNAL ONLY 标记</text>
+<text x="24" y="878" fill="#5f7d99" font-size="10.5">注：本图仅基于只读审计（未修改任何现有工程文件）；Tauri 外壳与保护措施为第二阶段提案，尚未实施。所有行号对应 nova_strike_NEW6_INTERNAL.html（23,224 行）。</text>
+</svg>

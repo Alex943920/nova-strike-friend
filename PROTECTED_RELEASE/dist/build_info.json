@@ -1,0 +1,94 @@
+{
+  "releaseVersion": "1.0.0-friend",
+  "sourceFile": "../DEVELOPMENT/source_39_r5/nova_strike_NEW6_INTERNAL.html",
+  "sourceSha256": "a027af46954310cb37257b715fb1ab94fee97574d6da9e1631bda906a2c4fc32",
+  "outputFile": "dist/index.html",
+  "outputBytes": 3350709,
+  "outputSha256": "6ac875ed6e758006b0150bfbd47c1c414a0e72f4afb7f9d52f971784b5387855",
+  "originalBytes": 2875649,
+  "elapsedMs": 6211,
+  "transforms": [
+    "removed external CrazyGames SDK <script src=\"https://sdk.crazygames.com/crazygames-sdk-v3.js\">",
+    "removed INTERNAL ONLY title/meta/flag/badge; title=NOVA STRIKE; meta ns-build-version=1.0.0-friend",
+    "disabled F3 dev perf diagnostics toggle",
+    "removed debug stats exports __NS_INST_STATS__/__NS_OB_STATS__/__NS_ENV_STATS__",
+    "silenced Three.js deprecation console.warn; preserved MIT license comment",
+    "Terser compress+mangle (drop_console/drop_debugger, toplevel:false) per inline script",
+    "javascript-obfuscator (hexadecimal identifiers, base64 string array, seed=20261224, no controlFlowFlattening/selfDefending/deadCode)",
+    "injected F11 / Ctrl+Cmd+F fullscreen toggle via Tauri window API (no game logic change)"
+  ],
+  "scriptStats": [
+    {
+      "scriptIndex": 1,
+      "before": 868795,
+      "afterMin": 579686,
+      "afterObf": 1118632
+    },
+    {
+      "scriptIndex": 2,
+      "before": 8473,
+      "afterMin": 4421,
+      "afterObf": 11237
+    },
+    {
+      "scriptIndex": 3,
+      "before": 13133,
+      "afterMin": 6941,
+      "afterObf": 17294
+    },
+    {
+      "scriptIndex": 4,
+      "before": 6924,
+      "afterMin": 3729,
+      "afterObf": 10459
+    },
+    {
+      "scriptIndex": 5,
+      "before": 7825,
+      "afterMin": 4435,
+      "afterObf": 12182
+    },
+    {
+      "scriptIndex": 6,
+      "before": 5782,
+      "afterMin": 3196,
+      "afterObf": 7261
+    },
+    {
+      "scriptIndex": 7,
+      "before": 104,
+      "afterMin": 28,
+      "afterObf": 2167
+    },
+    {
+      "scriptIndex": 8,
+      "before": 55450,
+      "afterMin": 36878,
+      "afterObf": 70105
+    },
+    {
+      "scriptIndex": 9,
+      "before": 945268,
+      "afterMin": 945129,
+      "afterObf": 1144722
+    },
+    {
+      "scriptIndex": 10,
+      "before": 25757,
+      "afterMin": 14049,
+      "afterObf": 33084
+    },
+    {
+      "scriptIndex": 11,
+      "before": 57896,
+      "afterMin": 35214,
+      "afterObf": 72777
+    },
+    {
+      "scriptIndex": "injected-fullscreen-helper",
+      "before": 0,
+      "afterMin": 371,
+      "afterObf": 371
+    }
+  ]
+}
